@@ -64,8 +64,13 @@ function resolveRound(){const st=S.st,keep=keepFor(st.round),act=active();
   return{keep,main,rk,sure,tied,slots,tbTallies,resolved:!tied.length}}
 function resTally(r){const t=S.tallies.find(x=>x.round===r.round);return t?t.main:(r.tally||null)}
 function liveVisible(){const st=S.st;return isAdmin()&&st.phase==='voting'&&(S.cfg.liveScores||!st.open)}
-function totalVotes(id){let n=0,any=false;for(const r of S.results){const t=resTally(r);if(t){any=true;n+=t[id]||0}}
-  if(liveVisible()){any=true;n+=tallyKey(S.st.mainKey,active().map(c=>c.id))[id]||0}return any?n:null}
+function totalVotes(id){let n=0,any=false;for(const r of S.results){const t=resTally(r);if(t){any=true;n+=t[id]||0}}return any?n:null}
+const CROWN='<svg class="crown" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 34 L8 8 L22 22 L32 4 L42 22 L56 8 L60 34 Z" fill="currentColor"/><rect x="4" y="34" width="56" height="5" rx="2" fill="currentColor"/></svg>';
+function winnerHTML(w){const t=totalVotes(w.id),u=safeImg(photos[w.id]);
+  return`<div class="champ"><div class="confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="left:${(i*53)%100}%;animation-delay:${(i%6)*0.4}s"></i>`).join('')}</div>
+  ${CROWN}<div class="champ-photo">${u?`<img src="${esc(u)}" alt="">`:`<div class="ph">${esc(w.name.charAt(0).toUpperCase())}</div>`}</div>
+  <p class="champ-label">Champion · Top 1</p><h2 class="champ-name">${esc(w.name)}</h2>
+  <p class="champ-sub">${esc(S.cfg.title)}${t!=null?' · '+t+' total votes':''}</p></div>`}
 
 /* ---------- routing ---------- */
 const VIEWS=['dashboard','register','vote','reveal','admin'];
@@ -73,13 +78,14 @@ function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='dashboard
   for(const x of VIEWS)$('v-'+x).classList.toggle('hide',x!==v);
   for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.v===v||(v==='register'&&a.dataset.v==='admin'));
   if(v!=='register')stopCam();
+  document.body.classList.toggle('focus',v==='vote');
   render();}
 window.addEventListener('hashchange',route);
 
 /* ---------- render ---------- */
 function render(){
   $('brand').textContent=S.cfg.title||'Botohan';document.title=S.cfg.title||'Botohan';
-  renderDash();renderRegStatus();renderVoteStatus();renderReveal();renderAdmin();tick();
+  renderDash();renderRegStatus();renderVoteStatus();renderReveal();renderAdmin();tick();checkPopup();
 }
 function statusLine(){const st=S.st,t=curTB();
   if(!S.loaded)return'Loading…';
@@ -105,9 +111,9 @@ function renderDash(){
   const cur=st.phase==='registration'?0:st.phase==='finished'?99:st.round;
   $h('d-steps').html=['Registration'].concat(S.cfg.cuts.map(n=>'Top '+n)).map((l,k)=>`<span class="${k<cur||(k===cur&&st.phase==='results')?'done':k===cur?'now':''}">${esc(l)}</span>`).join('<span>›</span>');
   const w=st.phase==='finished'&&st.winner&&byId(st.winner),wt=w&&totalVotes(w.id);
-  $h('d-win').html=w?`<div class="winner">${photo(w)}<div><p class="note">Top 1</p><h2>${esc(w.name)}</h2>${wt!=null?`<p class="sub">${wt} total votes</p>`:''}</div></div>`:'';
+  $h('d-win').html=w?winnerHTML(w):'';
   $('d-head').textContent=(st.phase==='registration'?'Registered':'Remaining')+' ('+act.length+')';
-  $('d-scnote').textContent=st.phase==='voting'&&st.open&&isAdmin()&&!S.cfg.liveScores?'Counts hidden until voting closes':'';
+  $('d-scnote').textContent=st.phase==='voting'?'Vote counts show after the elimination':'';
   $('d-actwrap').classList.toggle('hide',st.phase==='finished');
   const tbIds=new Set(t?t.ids:[]);
   let list=act.map(c=>({c,t:totalVotes(c.id)}));const sc=list.some(x=>x.t!=null)&&st.phase!=='registration';
@@ -214,7 +220,7 @@ function renderReveal(){const rs=[...S.results].sort((a,b)=>a.round-b.round);
   $('rv-outwrap').classList.toggle('hide',!all||!gone.length);
   $h('rv-out').html=all?gone.map(c=>card(c,sc(c))).join(''):'';
   const w=isFinal&&all&&byId(S.st.winner);
-  $h('rv-win').html=w?`<div class="winner">${photo(w)}<div><p class="note">Top 1</p><h2>${esc(w.name)}</h2></div></div>`:'';
+  $h('rv-win').html=w?winnerHTML(w):'';
   if(w)$('rv-safewrap').classList.add('hide');
   $('rv-next').disabled=all;
   $h('d-hist').html=rs.map(r=>{const tl=resTally(r),tt=S.tallies.find(x=>x.round===r.round),max=Math.max(1,...Object.values(tl||{}));
@@ -228,6 +234,28 @@ $('rv-next').onclick=()=>{rvShown++;renderReveal()};
 $('rv-all').onclick=()=>{rvShown=999;renderReveal()};
 $('rv-reset').onclick=()=>{rvShown=0;renderReveal()};
 $('rv-round').onchange=e=>{rvRound=+e.target.value;rvShown=0;renderReveal()};
+
+/* ---------- result popup ---------- */
+let seenRound=null;
+function checkPopup(){const rs=S.results;if(!S.loaded)return;const max=rs.reduce((m,r)=>Math.max(m,r.round),0);
+  if(seenRound===null){seenRound=max;return}
+  if(max<seenRound){seenRound=max;return}
+  if(max===seenRound)return;seenRound=max;
+  const v=location.hash.slice(1);if(v==='admin'||v==='register'||v==='reveal')return;
+  showPopup(rs.find(r=>r.round===max))}
+function showPopup(r){if(!r)return;const fin=S.st.phase==='finished'&&S.st.winner;
+  const surv=(r.survivors||[]).map(byId).filter(Boolean),gone=(r.eliminated||[]).map(byId).filter(Boolean);
+  $('pop-h').textContent=fin?'We have a winner':'Round '+r.round+' results · Top '+r.keep;
+  const w=fin&&byId(S.st.winner);
+  $('pop-win').innerHTML=w?winnerHTML(w):'';
+  $('pop-safewrap').classList.toggle('hide',!!w);
+  $('pop-safe').innerHTML=surv.map(c=>card(c)).join('');
+  $('pop-outwrap').classList.toggle('hide',!gone.length);
+  $('pop-out').innerHTML=gone.map(c=>card(c)).join('');
+  $('pop').classList.remove('hide');$('pop-x').focus()}
+$('pop-x').onclick=()=>$('pop').classList.add('hide');
+$('pop').onclick=e=>{if(e.target.id==='pop')$('pop').classList.add('hide')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').classList.add('hide')});
 
 /* ---------- admin ---------- */
 let showCodes=false,busy=false;
