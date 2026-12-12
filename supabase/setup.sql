@@ -301,3 +301,6 @@ do $$ declare f text; begin
     execute format('revoke execute on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop; end $$;
+
+-- tell the API to pick up the new functions
+notify pgrst, 'reload schema';
