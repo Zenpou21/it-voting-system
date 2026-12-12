@@ -248,11 +248,13 @@ function showPopup(r){if(!r)return;const fin=S.st.phase==='finished'&&S.st.winne
   const surv=(r.survivors||[]).map(byId).filter(Boolean),gone=(r.eliminated||[]).map(byId).filter(Boolean);
   $('pop-h').textContent=fin?'We have a winner':'Round '+r.round+' results · Top '+r.keep;
   const w=fin&&byId(S.st.winner);
-  $('pop-win').innerHTML=w?winnerHTML(w):'';
+  $('pop-win').innerHTML=w?winnerHTML(w):'';$('pop-win').classList.toggle('hide',!w);
   $('pop-safewrap').classList.toggle('hide',!!w);
   $('pop-safe').innerHTML=surv.map(c=>card(c)).join('');
   $('pop-outwrap').classList.toggle('hide',!gone.length);
   $('pop-out').innerHTML=gone.map(c=>card(c)).join('');
+  const vis=['pop-win','pop-safewrap','pop-outwrap'].filter(id=>!$(id).classList.contains('hide')).length;
+  document.querySelector('.popbody').classList.toggle('one',vis<2);
   $('pop').classList.remove('hide');$('pop-x').focus()}
 $('pop-x').onclick=()=>$('pop').classList.add('hide');
 $('pop').onclick=e=>{if(e.target.id==='pop')$('pop').classList.add('hide')};

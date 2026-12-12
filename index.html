@@ -118,8 +118,23 @@ tr.cut td{border-bottom:2px solid var(--bad)}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}.champ,.champ::before,.crown,.champ-photo::after{animation:none}}
-.popbox{background:var(--bg);border-radius:14px;padding:20px;width:100%;max-width:760px;max-height:90vh;overflow:auto}
-.popgrid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+html,.popbox,.popscroll{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,.popbox ::-webkit-scrollbar,.popscroll::-webkit-scrollbar{display:none}
+#pop{padding:12px}
+.dlg>.popbox{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;width:min(1080px,100%);max-width:none;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden}
+.popbox>.head{flex:none;margin-bottom:12px;flex-wrap:nowrap;align-items:center}.popbox>.head h2{flex:1;font-size:clamp(17px,4.6vw,22px)}.popbox>.head button{flex:none;padding:0 16px}
+@media(max-width:560px){.dlg>.popbox{padding:14px}.dlg .popbox .popgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}}
+.popscroll{overflow:auto;flex:1 1 auto;min-height:0}
+.popbody{display:grid;gap:20px;align-items:start}
+.popbody h3{margin:0 0 10px!important}
+.popbody .champ{margin-top:0}
+.popbox .popgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+@media(min-width:860px){
+  .popbody{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .popbody.one{grid-template-columns:1fr}
+  .popbox .champ-photo{width:min(200px,26vh)}
+  .popbox .champ{padding:28px 16px 24px}
+}
 .popbox .winner{margin-top:12px}
 body.focus nav{display:none}
 .radio{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0;font-size:15px}
@@ -315,9 +330,11 @@ button.wide{width:100%}
 
 <div id="pop" class="dlg hide" role="dialog" aria-modal="true" aria-labelledby="pop-h"><div class="popbox">
   <div class="head"><h2 id="pop-h">Results</h2><button class="alt" id="pop-x" type="button">Close</button></div>
+  <div class="popscroll"><div class="popbody">
   <div id="pop-win"></div>
-  <div id="pop-safewrap"><h3 style="margin:16px 0 10px" id="pop-safe-h">Safe</h3><div class="grid popgrid" id="pop-safe"></div></div>
-  <div id="pop-outwrap" class="small"><h3 style="margin:18px 0 10px">Eliminated</h3><div class="grid popgrid" id="pop-out"></div></div>
+  <div id="pop-safewrap"><h3 id="pop-safe-h">Safe</h3><div class="grid popgrid" id="pop-safe"></div></div>
+  <div id="pop-outwrap" class="small"><h3>Eliminated</h3><div class="grid popgrid" id="pop-out"></div></div>
+  </div></div>
 </div></div>
 <div id="dlg" class="dlg hide"><div><h3 id="dlg-h"></h3><p id="dlg-p"></p><div class="row"><button id="dlg-y">Yes</button><button class="alt" id="dlg-n">Cancel</button></div></div></div>
 
