@@ -69,9 +69,9 @@ function totalVotes(id){let n=0,any=false;for(const r of S.results){const t=resT
 
 /* ---------- routing ---------- */
 const VIEWS=['dashboard','register','vote','reveal','admin'];
-function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='register'&&!isAdmin()))v='dashboard';
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='dashboard';if(v==='register'&&!isAdmin())v='admin';
   for(const x of VIEWS)$('v-'+x).classList.toggle('hide',x!==v);
-  for(const a of document.querySelectorAll('#nav a')){a.classList.toggle('on',a.dataset.v===v);if(a.hasAttribute('data-adm'))a.classList.toggle('hide',!isAdmin())}
+  for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.v===v||(v==='register'&&a.dataset.v==='admin'));
   if(v!=='register')stopCam();
   render();}
 window.addEventListener('hashchange',route);
@@ -124,17 +124,20 @@ function renderRegStatus(){const st=S.st,full=S.cons.length>=S.cfg.maxContestant
   const open=st.phase==='registration'&&!full;
   $('r-status').textContent=st.phase!=='registration'?'Registration is closed because voting has started.':full?'All '+S.cfg.maxContestants+' slots are full.':S.cons.length+' of '+S.cfg.maxContestants+' registered. One registration per person.';
   $('r-save').disabled=!open||!sb;}
-function stopCam(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}$('r-snap').classList.add('hide')}
+function stopCam(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}$('r-snap').classList.add('hide');$('r-flip').classList.add('hide')}
 function showShot(u){shot=u;$('r-shot').innerHTML=u?`<img src="${esc(u)}" alt="Contestant photo">`:'<span>No photo yet</span>';$('r-retake').classList.toggle('hide',!u);$('r-camon').classList.toggle('hide',!!u);$('r-pick').classList.toggle('hide',!!u)}
-function toJpeg(src,w,h){const c=document.createElement('canvas'),Z=320;c.width=c.height=Z;const s=Math.min(w,h);
-  c.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,Z,Z);return c.toDataURL('image/jpeg',.75)}
-$('r-camon').onclick=async()=>{msg('r-msg','');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-    const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;$('r-shot').innerHTML='';$('r-shot').appendChild(v);
-    $('r-snap').classList.remove('hide');$('r-camon').classList.add('hide');$('r-pick').classList.add('hide')}
-  catch(e){stopCam();$('r-capture').click()}};
+function toJpeg(src,w,h,mirror){const c=document.createElement('canvas'),Z=320;c.width=c.height=Z;const s=Math.min(w,h);const g=c.getContext('2d');if(mirror){g.translate(Z,0);g.scale(-1,1)}
+  g.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,Z,Z);return c.toDataURL('image/jpeg',.75)}
+let facing='user';
+async function startCam(){stopCam();
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:false});
+  const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;if(facing==='user')v.style.transform='scaleX(-1)';
+  $('r-shot').innerHTML='';$('r-shot').appendChild(v);
+  for(const id of ['r-snap','r-flip'])$(id).classList.remove('hide');for(const id of ['r-camon','r-pick'])$(id).classList.add('hide')}
+$('r-camon').onclick=async()=>{msg('r-msg','');try{await startCam()}catch(e){stopCam();$('r-capture').click()}};
+$('r-flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{await startCam()}catch(e){facing=facing==='user'?'environment':'user';msg('r-msg','Could not switch camera on this device.');try{await startCam()}catch(e2){}}};
 $('r-pick').onclick=()=>$('r-file').click();
-$('r-snap').onclick=()=>{const v=$('r-shot').querySelector('video');if(!v||!v.videoWidth)return;const u=toJpeg(v,v.videoWidth,v.videoHeight);stopCam();showShot(u)};
+$('r-snap').onclick=()=>{const v=$('r-shot').querySelector('video');if(!v||!v.videoWidth)return;const u=toJpeg(v,v.videoWidth,v.videoHeight,facing==='user');stopCam();showShot(u)};
 $('r-retake').onclick=()=>{showShot('');$('r-file').value='';$('r-capture').value=''};
 $('r-file').onchange=$('r-capture').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{stopCam();showShot(toJpeg(im,im.naturalWidth,im.naturalHeight));URL.revokeObjectURL(url)};im.onerror=()=>msg('r-msg','Could not read this picture.');im.src=url};
@@ -247,7 +250,7 @@ function renderAdmin(){renderLock();if(!isAdmin())return;const st=S.st,t=curTB()
   $('a-phasenote').textContent=statusLine();setStatus('a-st');
   let R=null;if(st.phase==='voting')R=resolveRound();
   const A=[];
-  if(st.phase==='registration')A.push(['start','Start round 1'],['goreg','Register contestants','alt']);
+  if(st.phase==='registration')A.push(['start','Start round 1']);
   if(st.phase==='voting'&&st.open){A.push(['close','Close voting now']);if(st.endsAt)A.push(['plus','+30 seconds','alt'])}
   if(st.phase==='voting'&&!st.open){
     if(R.resolved)A.push(['elim','Run elimination']);
@@ -275,6 +278,7 @@ function renderAdmin(){renderLock();if(!isAdmin())return;const st=S.st,t=curTB()
   const lock=st.phase!=='registration';
   $h('a-list').html=S.cons.map(c=>{const tv=totalVotes(c.id),cd=S.codes[c.id];return`<tr><td>${photo(c)}</td><td>${esc(c.name)}</td><td>${c.status==='eliminated'?'<span class="tag out">Out R'+esc(c.outRound)+'</span>':'<span class="tag in">Active</span>'}</td><td>${cd?(showCodes?'<b>'+esc(cd)+'</b>':'•••'):'—'}</td><td>${tv??0}</td><td style="white-space:nowrap"><button type="button" class="alt" data-nc="${esc(c.id)}">New code</button> ${lock?'':`<button type="button" class="danger" data-del="${esc(c.id)}">Remove</button>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">No contestants yet.</td></tr>';
   $('a-showcodes').textContent=showCodes?'Hide codes':'Show codes';
+  $('a-reg').classList.toggle('hide',lock);
 }
 let sDirty=false;
 function fillSettings(){if(sDirty||!S.cfgLoaded)return;const c=S.cfg,lock=S.st.phase!=='registration';
@@ -354,6 +358,7 @@ $('a-list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;ms
       const code=await rpc('bt_admin_new_code',{p_token:token,p_cid:c.id});showCodes=true;msg('a-lmsg','New code for '+c.name+': '+code,'ok')}
     await refresh()}
   catch(err){msg('a-lmsg',errText(err))}};
+$('a-reg').onclick=()=>{location.hash='register'};
 $('a-showcodes').onclick=()=>{showCodes=!showCodes;renderAdmin()};
 $('a-copy').onclick=async()=>{const lines=[S.cfg.title+' results'];for(const r of [...S.results].sort((a,b)=>a.round-b.round)){const t=resTally(r)||{};lines.push('','Round '+r.round+' (Top '+r.keep+')');
   for(const id of (r.survivors||[]).concat(r.eliminated||[]))lines.push(' '+nameOf(id)+': '+(t[id]||0)+((r.survivors||[]).includes(id)?' - safe':' - out'))}

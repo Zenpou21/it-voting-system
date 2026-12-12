@@ -114,7 +114,6 @@ button.wide{width:100%}
     <a href="#dashboard" data-v="dashboard">Dashboard</a>
     <a href="#vote" data-v="vote">Vote</a>
     <a href="#reveal" data-v="reveal">Results</a>
-    <a href="#register" data-v="register" data-adm class="hide">Register</a>
     <a href="#admin" data-v="admin">Admin</a>
   </nav>
 </div></header>
@@ -177,7 +176,7 @@ button.wide{width:100%}
 
 <!-- REGISTER -->
 <div id="v-register" class="view wrap hide">
-  <h1>Register a contestant</h1>
+  <div class="head"><h1>Register a contestant</h1><a href="#admin" class="note">← Back to admin</a></div>
   <p class="sub" id="r-status"></p>
   <div id="r-form" class="box split">
     <div>
@@ -187,6 +186,7 @@ button.wide{width:100%}
         <button type="button" id="r-camon" class="alt">Open camera</button>
         <button type="button" id="r-pick" class="alt">Choose file</button>
         <button type="button" id="r-snap" class="hide">Take photo</button>
+        <button type="button" id="r-flip" class="alt hide">Switch camera</button>
         <button type="button" id="r-retake" class="alt hide">Retake</button>
       </div>
       <input type="file" id="r-file" accept="image/*" hidden>
@@ -236,7 +236,7 @@ button.wide{width:100%}
     </div>
 
     <div class="box">
-      <div class="head"><h2>Contestants and codes</h2><div class="row" style="flex:0 0 auto"><button class="alt" id="a-showcodes">Show codes</button><button class="alt" id="a-copy">Copy results</button></div></div>
+      <div class="head"><h2>Contestants and codes</h2><div class="row" style="flex:0 0 auto"><button id="a-reg">Register contestant</button><button class="alt" id="a-showcodes">Show codes</button><button class="alt" id="a-copy">Copy results</button></div></div>
       <div class="scroll" style="margin-top:8px"><table><thead><tr><th></th><th>Name</th><th>Status</th><th>Code</th><th>Votes</th><th></th></tr></thead><tbody id="a-list"></tbody></table></div>
       <div id="a-lmsg"></div>
     </div>
