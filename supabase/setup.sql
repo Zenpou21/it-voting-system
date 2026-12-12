@@ -290,6 +290,15 @@ begin
   update bt_kv set v = '{"phase":"registration","round":0,"open":false}' where k = 'state';
 end $$;
 
+create function public.bt_admin_restart(p_token uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform botohan_private.admin_ok(p_token);
+  delete from bt_ballots where true; delete from bt_results where true; delete from bt_tallies where true;
+  update bt_contestants set status = 'active', out_round = null where true;
+  delete from bt_sessions where kind = 'voter';
+  update bt_kv set v = '{"phase":"registration","round":0,"open":false}' where k = 'state';
+end $$;
+
 -- ---------- permissions ----------
 revoke all on schema botohan_private from public, anon, authenticated;
 revoke execute on all functions in schema botohan_private from public, anon, authenticated;
@@ -297,7 +306,7 @@ do $$ declare f text; begin
   foreach f in array array['bt_public()','bt_photos(uuid[])','bt_voter_login(text)','bt_cast_vote(uuid,uuid,text)',
     'bt_admin_login(text)','bt_admin_change_pin(uuid,text)','bt_admin_data(uuid)','bt_admin_save_config(uuid,jsonb)',
     'bt_admin_set_state(uuid,jsonb,integer)','bt_admin_register(uuid,text,text,text)','bt_admin_new_code(uuid,uuid)',
-    'bt_admin_delete(uuid,uuid)','bt_admin_eliminate(uuid,integer,jsonb,jsonb,uuid[],jsonb)','bt_admin_undo(uuid,integer,jsonb)','bt_admin_reset(uuid)'] loop
+    'bt_admin_delete(uuid,uuid)','bt_admin_eliminate(uuid,integer,jsonb,jsonb,uuid[],jsonb)','bt_admin_undo(uuid,integer,jsonb)','bt_admin_reset(uuid)','bt_admin_restart(uuid)'] loop
     execute format('revoke execute on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop; end $$;

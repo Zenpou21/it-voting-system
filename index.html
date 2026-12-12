@@ -6,18 +6,17 @@
 <title>Botohan</title>
 <meta name="description" content="Contestant voting and elimination app: register contestants, vote once per round with a 3-digit code, eliminate round by round until one winner is left.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#111214);--soft:light-dark(#f6f7f9,#1a1c20);--ink:light-dark(#111318,#eceef2);--mute:light-dark(#6b7280,#9aa0aa);
---line:light-dark(#e5e7eb,#2a2d33);--acc:light-dark(#2558e8,#5b85ff);--accsoft:light-dark(#eef2fe,#1c2440);--bad:light-dark(#c2410c,#ff8a5c);--good:light-dark(#15803d,#4ade80)}
+:root{color-scheme:dark;
+--bg:#0a0a0b;--soft:#151619;--ink:#ffffff;--mute:#9c9ea6;--line:#2a2b31;--acc:#d7002a;--acc2:#ff4d6a;--accsoft:#2a0810;--bad:#ff5c72;--good:#4ade80;--head:Unbounded,Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.2;font-weight:700}
+body{margin:0;background:radial-gradient(70% 420px at 50% -120px,rgba(215,0,42,.28),transparent 70%) no-repeat,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:800;font-family:var(--head);letter-spacing:-.01em}
 h1{font-size:clamp(26px,4vw,34px)}h2{font-size:20px}h3{font-size:16px}
 p{margin:0}
 button,input,select{font:inherit;font-size:16px}
-button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 button.alt{background:var(--bg);color:var(--ink);border-color:var(--line)}
 button.danger{background:var(--bg);color:var(--bad);border-color:var(--bad)}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -26,9 +25,9 @@ input,select{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid
 label{display:block;font-weight:500;font-size:14px;margin:0 0 6px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
 .narrow{max-width:520px;margin:0 auto}
-header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,10,11,.88);backdrop-filter:blur(10px);z-index:5}
 header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:60px}
-.brand{font-weight:700;font-size:18px;margin-right:auto}
+.brand{font-weight:800;font-size:20px;font-family:var(--head);letter-spacing:.02em;margin-right:auto}
 nav{display:flex;gap:2px;flex-wrap:wrap}
 nav a{color:var(--mute);text-decoration:none;padding:0 12px;min-height:44px;display:flex;align-items:center;font-weight:500;border-bottom:2px solid transparent}
 nav a.on{color:var(--ink);border-bottom-color:var(--acc)}
@@ -88,31 +87,31 @@ tr.cut td{border-bottom:2px solid var(--bad)}
 .reveal .card{animation:pop .5s ease both}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.reveal .card{animation:none}}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 .dlg>div{background:var(--bg);border-radius:12px;padding:20px;max-width:440px;width:100%}
 .dlg p{margin:8px 0 16px;color:var(--mute)}
 .hide{display:none!important}
 .champ{position:relative;overflow:hidden;isolation:isolate;text-align:center;margin-top:18px;padding:44px 20px 36px;border-radius:20px;color:#f6f1e3;
-  background:radial-gradient(60% 55% at 50% 0%,rgba(255,226,140,.28),transparent 70%),radial-gradient(90% 70% at 50% 110%,rgba(91,133,255,.25),transparent 70%),#0d0f1a;
-  box-shadow:0 20px 60px rgba(13,15,26,.35);animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+  background:radial-gradient(60% 55% at 50% 0%,rgba(255,226,140,.28),transparent 70%),radial-gradient(90% 70% at 50% 110%,rgba(215,0,42,.35),transparent 70%),#0d0b0c;
+  border:1px solid rgba(242,201,76,.25);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 80px rgba(215,0,42,.15);animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
 .champ::before{content:"";position:absolute;inset:-40% 20% 30%;background:conic-gradient(from 180deg at 50% 0%,transparent 160deg,rgba(255,236,170,.18) 175deg,rgba(255,236,170,.32) 180deg,rgba(255,236,170,.18) 185deg,transparent 200deg);z-index:-1;animation:sway 6s ease-in-out infinite alternate}
 .champ::after{content:"";position:absolute;left:10%;right:10%;bottom:18px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,102,.35),transparent);z-index:-1}
 .crown{width:78px;height:50px;color:#f2c94c;display:block;margin:0 auto -10px;position:relative;z-index:2;filter:drop-shadow(0 4px 10px rgba(242,201,76,.45));animation:bob 3s ease-in-out infinite}
 .champ-photo{width:min(250px,60vw);aspect-ratio:1;margin:0 auto;border-radius:50%;padding:5px;position:relative;z-index:1;
   background:conic-gradient(#f9e29c,#c9962b,#fff1c1,#b8841f,#f9e29c);box-shadow:0 0 0 10px rgba(242,201,76,.08),0 0 60px rgba(242,201,76,.35)}
 .champ-photo::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px dashed rgba(242,201,76,.4);animation:spin 30s linear infinite}
-.champ-photo img,.champ-photo .ph{width:100%;height:100%;border-radius:50%;object-fit:cover;display:flex;border:4px solid #0d0f1a;background:#1a1d2b;color:#f2c94c}
+.champ-photo img,.champ-photo .ph{width:100%;height:100%;border-radius:50%;object-fit:cover;display:flex;border:4px solid #0d0b0c;background:#1a1718;color:#f2c94c}
 .champ-label{margin-top:32px;font-size:12px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#f2c94c}
-.champ-name{font-family:"Playfair Display",Georgia,serif;font-size:clamp(40px,8vw,72px);line-height:1.05;margin-top:8px;font-weight:700;
+.champ-name{font-family:var(--head);font-size:clamp(32px,7vw,60px);line-height:1.05;margin-top:8px;font-weight:700;
   background:linear-gradient(180deg,#fffaf0 30%,#f2d58a);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
 .champ-rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px auto 0;color:#f2c94c;max-width:320px}
 .champ-rule::before,.champ-rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(242,201,76,.7),transparent)}
-.champ-sub{font-family:"Playfair Display",Georgia,serif;font-style:italic;color:#d9d3c2;margin-top:10px;font-size:18px}
+.champ-sub{font-family:var(--head);font-weight:700;color:#d9d3c2;margin-top:10px;font-size:18px}
 .champ-stats{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:22px}
 .champ-stats div{min-width:90px}.champ-stats b{display:block;font-size:28px;color:#fff}.champ-stats span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a7a291}
-.popbox .champ{padding:34px 16px 30px}.popbox .champ-photo{width:min(180px,48vw)}.popbox .champ-name{font-size:clamp(36px,7vw,56px)}
+.popbox .champ{padding:34px 16px 30px}.popbox .champ-photo{width:min(180px,48vw)}.popbox .champ-name{font-size:clamp(28px,6vw,46px)}
 .confetti i{position:absolute;top:-14px;width:7px;height:13px;border-radius:2px;background:#f2c94c;opacity:.85;animation:fall 4s linear infinite;z-index:0}
-.confetti i:nth-child(3n){background:#fff1c1;width:5px}.confetti i:nth-child(4n){background:#5b85ff}
+.confetti i:nth-child(3n){background:#fff1c1;width:5px}.confetti i:nth-child(4n){background:#d7002a}
 @keyframes fall{to{transform:translateY(640px) rotate(600deg);opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
@@ -303,6 +302,8 @@ button.wide{width:100%}
       <summary>Security and reset</summary>
       <div>
         <div class="row"><div><label for="a-newpin">Change admin PIN</label><input id="a-newpin" type="password" inputmode="numeric" autocomplete="new-password"></div><button class="alt" id="a-newpinb">Change PIN</button></div>
+        <p class="note" style="margin-top:18px">Restart the game from the beginning. All votes, rounds, results and tie-breaks are cleared and everyone becomes active again. Contestants, photos and codes are kept.</p>
+        <div class="row" style="margin-top:8px"><button class="alt" id="a-restartb">Restart game (keep contestants)</button></div>
         <p class="note" style="margin-top:18px">Type RESET to delete all contestants, codes, votes and results. Settings and PIN are kept. This cannot be undone.</p>
         <div class="row" style="margin-top:8px"><input id="a-rst" placeholder="RESET" autocomplete="off"><button class="danger" id="a-rstb">Delete everything</button></div>
         <div id="a-rmsg"></div>

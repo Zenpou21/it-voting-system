@@ -240,7 +240,7 @@ $('rv-round').onchange=e=>{rvRound=+e.target.value;rvShown=0;renderReveal()};
 let seenRound=null;
 function checkPopup(){const rs=S.results;if(!S.loaded)return;const max=rs.reduce((m,r)=>Math.max(m,r.round),0);
   if(seenRound===null){seenRound=max;return}
-  if(max<seenRound){seenRound=max;return}
+  if(max<seenRound){seenRound=max;$('pop').classList.add('hide');return}
   if(max===seenRound)return;seenRound=max;
   const v=location.hash.slice(1);if(v==='admin'||v==='register'||v==='reveal')return;
   showPopup(rs.find(r=>r.round===max))}
@@ -288,6 +288,7 @@ function renderAdmin(){renderLock();if(!isAdmin())return;const st=S.st,t=curTB()
   if(st.phase==='voting')A.push(['restart',t?'Restart tie-break':'Restart this round','alt']);
   if(st.phase==='results')A.push(['next','Start round '+(st.round+1)],['goreveal','Show results','alt'],['undo','Undo elimination','alt']);
   if(st.phase==='finished')A.push(['goreveal','Show results'],['undo','Undo last elimination','alt']);
+  if(st.phase!=='registration')A.push(['restartgame','Restart game (keep contestants)','alt']);
   const html=A.map(([k,l,c])=>`<button type="button" data-a="${k}" class="${c||''}">${esc(l)}</button>`).join('');
   if($('a-actions').dataset.h!==html){$('a-actions').innerHTML=html;$('a-actions').dataset.h=html}
   for(const b of $('a-actions').children)b.disabled=busy;
@@ -359,6 +360,7 @@ $('a-actions').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)
     if(a==='elim')await runElim(false);
     if(a==='auto')await runElim(true);
     if(a==='undo')await undoElim();
+    if(a==='restartgame')await restartGame('a-amsg');
     await refresh()}
   catch(err){msg('a-amsg',errText(err))}
   finally{busy=false;renderAdmin()}};
@@ -393,6 +395,15 @@ $('a-copy').onclick=async()=>{const lines=[S.cfg.title+' results'];for(const r o
   for(const id of (r.survivors||[]).concat(r.eliminated||[]))lines.push(' '+nameOf(id)+': '+(t[id]||0)+((r.survivors||[]).includes(id)?' - safe':' - out'))}
   if(S.st.winner&&byId(S.st.winner))lines.push('','Winner: '+nameOf(S.st.winner));
   try{await navigator.clipboard.writeText(lines.join('\n'));msg('a-lmsg','Results copied.','ok')}catch(e){msg('a-lmsg','Could not copy here.')}};
+async function restartGame(box){
+  if(!await ask('Restart the game?','All votes, rounds, results and tie-breaks will be cleared and everyone becomes active again. Contestants, photos and codes are kept.'))return false;
+  try{await rpc('bt_admin_restart',{p_token:token})}
+  catch(err){if(err.code!=='PGRST202'&&!/bt_admin_restart/.test(err.message||''))throw err;
+    // database not updated yet: undo every round, then go back to registration
+    for(const r of [...S.results].map(x=>x.round).sort((a,b)=>b-a))await rpc('bt_admin_undo',{p_token:token,p_round:r,p_state:{phase:'registration',round:0,open:false}});
+    await setState({phase:'registration',round:0,open:false},0)}
+  rvRound=null;rvShown=0;seenRound=null;await refresh();msg(box,'Game restarted. Contestants and codes are kept. Press "Start round 1" when ready.','ok');return true}
+$('a-restartb').onclick=async()=>{msg('a-rmsg','');try{await restartGame('a-rmsg')}catch(err){msg('a-rmsg',errText(err))}};
 $('a-rstb').onclick=async()=>{if($('a-rst').value.trim()!=='RESET')return msg('a-rmsg','Type RESET first.');
   if(!await ask('Delete everything?','All contestants, codes, votes and results will be deleted. Settings and PIN are kept.'))return;
   try{await rpc('bt_admin_reset',{p_token:token});$('a-rst').value='';rvRound=null;rvShown=0;for(const k in photos)delete photos[k];await refresh();msg('a-rmsg','Everything was deleted. You can register again.','ok')}
