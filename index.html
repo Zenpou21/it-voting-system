@@ -70,7 +70,7 @@ section>h2{margin-bottom:12px}
 .row>*{flex:1 1 160px}
 .row>button{flex:0 0 auto}
 .stepno{font-size:13px;font-weight:600;color:var(--acc);margin-bottom:6px}
-.shot{width:100%;max-width:260px;aspect-ratio:1;border-radius:12px;background:var(--soft);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);border:1px dashed var(--line)}
+.shot{width:100%;aspect-ratio:1;border-radius:12px;background:var(--soft);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);border:1px dashed var(--line)}
 .shot video,.shot img{width:100%;height:100%;object-fit:cover}
 .code{font-size:64px;font-weight:700;letter-spacing:.15em;line-height:1;font-variant-numeric:tabular-nums}
 .pick{cursor:pointer;text-align:left;padding:0;color:var(--ink);min-height:0;font-weight:400;background:var(--bg);border:2px solid var(--line)}
@@ -99,6 +99,11 @@ details>summary{cursor:pointer;padding:16px 18px;font-weight:600}
 details>div{padding:0 18px 18px}
 .scroll{overflow-x:auto}
 .empty{color:var(--mute);padding:24px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;padding:28px}
+.split>*{min-width:0}
+button.wide{width:100%}
+.bigcode{font-size:40px;letter-spacing:.4em;text-align:center;min-height:72px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.split{grid-template-columns:1fr;gap:20px;padding:18px}.shot{max-width:none}}
 @media(max-width:600px){table{font-size:13px}.code{font-size:52px}}
 </style>
 </head>
@@ -128,18 +133,23 @@ details>div{padding:0 18px 18px}
 
 <!-- VOTE -->
 <div id="v-vote" class="view wrap hide">
-  <div class="narrow">
-    <h1>Vote</h1>
-    <div class="status" id="vt-st"><span class="dot"></span><span id="vt-status">Loading…</span><span class="t" id="vt-timer"></span></div>
-    <form id="vt-codef" class="box">
+  <h1>Vote</h1>
+  <div class="status" id="vt-st"><span class="dot"></span><span id="vt-status">Loading…</span><span class="t" id="vt-timer"></span></div>
+  <form id="vt-codef" class="box split">
+    <div>
       <div class="stepno">Step 1 of 2</div>
-      <label for="vt-code">Enter your 3-digit voting code</label>
-      <div class="row"><input id="vt-code" autocomplete="off" inputmode="numeric" maxlength="3" placeholder="000" style="font-size:28px;letter-spacing:.3em;text-align:center"><button id="vt-go">Continue</button></div>
+      <h2>Enter your voting code</h2>
+      <p class="sub">Use the 3-digit code you got when you registered. You can vote once per round, and not for yourself.</p>
+    </div>
+    <div>
+      <label for="vt-code">Voting code</label>
+      <input id="vt-code" autocomplete="off" inputmode="numeric" maxlength="3" placeholder="000" class="bigcode">
+      <button id="vt-go" class="wide" style="margin-top:12px">Continue</button>
       <div id="vt-msg"></div>
-    </form>
-  </div>
+    </div>
+  </form>
   <div id="vt-ballot" class="hide">
-    <div class="narrow box soft row" style="align-items:center">
+    <div class="box soft row" style="align-items:center">
       <div style="flex:1 1 auto"><div class="stepno">Step 2 of 2</div><b id="vt-me"></b><div class="note" id="vt-meinfo"></div></div>
       <button class="alt" id="vt-cancel" type="button">Not me</button>
     </div>
@@ -148,7 +158,7 @@ details>div{padding:0 18px 18px}
     <div class="bar"><div id="vt-pickinfo">Tap a contestant to choose.</div><button id="vt-confirm" disabled>Submit vote</button></div>
     <div id="vt-msg2"></div>
   </div>
-  <div id="vt-thanks" class="hide narrow box" style="text-align:center">
+  <div id="vt-thanks" class="hide box" style="text-align:center;padding:48px 18px">
     <h2>Vote recorded</h2>
     <p class="sub">Thank you. This screen will reset in a few seconds.</p>
   </div>
@@ -166,35 +176,42 @@ details>div{padding:0 18px 18px}
 </div>
 
 <!-- REGISTER -->
-<div id="v-register" class="view wrap hide"><div class="narrow">
+<div id="v-register" class="view wrap hide">
   <h1>Register a contestant</h1>
   <p class="sub" id="r-status"></p>
-  <div id="r-form" class="box">
-    <div class="stepno">1. Photo</div>
-    <div class="shot" id="r-shot"><span>No photo yet</span></div>
-    <div class="row" style="margin-top:10px">
-      <button type="button" id="r-camon" class="alt">Open camera</button>
-      <button type="button" id="r-snap" class="hide">Take photo</button>
-      <button type="button" id="r-retake" class="alt hide">Retake</button>
+  <div id="r-form" class="box split">
+    <div>
+      <div class="stepno">Step 1 · Photo</div>
+      <div class="shot" id="r-shot"><span>No photo yet</span></div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" id="r-camon" class="alt">Open camera</button>
+        <button type="button" id="r-pick" class="alt">Choose file</button>
+        <button type="button" id="r-snap" class="hide">Take photo</button>
+        <button type="button" id="r-retake" class="alt hide">Retake</button>
+      </div>
+      <input type="file" id="r-file" accept="image/*" hidden>
+      <input type="file" id="r-capture" accept="image/*" capture="user" hidden>
     </div>
-    <label class="note" style="margin-top:10px;font-weight:400">or choose / take a picture:
-      <input type="file" id="r-file" accept="image/*" capture="user"></label>
-    <form id="r-f" style="margin-top:20px">
-      <div class="stepno">2. Name</div>
+    <form id="r-f">
+      <div class="stepno">Step 2 · Name</div>
       <label for="r-name">Full name</label>
       <input id="r-name" autocomplete="off" maxlength="60" placeholder="e.g. Juan Dela Cruz">
-      <div class="row" style="margin-top:16px"><button id="r-save">Register</button></div>
+      <p class="note" style="margin-top:8px">Each person can register only once. A unique 3-digit voting code is created after you register.</p>
+      <button id="r-save" class="wide" style="margin-top:16px">Register</button>
       <div id="r-msg"></div>
     </form>
   </div>
-  <div id="r-done" class="hide box" style="text-align:center">
-    <p class="sub">Registered</p>
-    <h2 id="r-dname" style="margin-top:4px"></h2>
-    <p class="note" style="margin:16px 0 6px">Voting code. Write it down or take a picture, and keep it private.</p>
-    <div class="code" id="r-dcode"></div>
-    <div class="row" style="justify-content:center;margin-top:20px"><button id="r-next">Register next person</button></div>
+  <div id="r-done" class="hide box split" style="align-items:center">
+    <div class="shot" id="r-dshot"></div>
+    <div>
+      <p class="sub">Registered</p>
+      <h2 id="r-dname" style="margin-top:4px;font-size:28px"></h2>
+      <p class="note" style="margin:18px 0 6px">Voting code. Write it down or take a picture, and keep it private.</p>
+      <div class="code" id="r-dcode"></div>
+      <button id="r-next" class="wide" style="margin-top:22px">Register next person</button>
+    </div>
   </div>
-</div></div>
+</div>
 
 <!-- ADMIN -->
 <div id="v-admin" class="view wrap hide">

@@ -125,17 +125,18 @@ function renderRegStatus(){const st=S.st,full=S.cons.length>=S.cfg.maxContestant
   $('r-status').textContent=st.phase!=='registration'?'Registration is closed because voting has started.':full?'All '+S.cfg.maxContestants+' slots are full.':S.cons.length+' of '+S.cfg.maxContestants+' registered. One registration per person.';
   $('r-save').disabled=!open||!sb;}
 function stopCam(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}$('r-snap').classList.add('hide')}
-function showShot(u){shot=u;$('r-shot').innerHTML=u?`<img src="${esc(u)}" alt="Contestant photo">`:'<span>No photo yet</span>';$('r-retake').classList.toggle('hide',!u);$('r-camon').classList.toggle('hide',!!u)}
+function showShot(u){shot=u;$('r-shot').innerHTML=u?`<img src="${esc(u)}" alt="Contestant photo">`:'<span>No photo yet</span>';$('r-retake').classList.toggle('hide',!u);$('r-camon').classList.toggle('hide',!!u);$('r-pick').classList.toggle('hide',!!u)}
 function toJpeg(src,w,h){const c=document.createElement('canvas'),Z=320;c.width=c.height=Z;const s=Math.min(w,h);
   c.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,Z,Z);return c.toDataURL('image/jpeg',.75)}
 $('r-camon').onclick=async()=>{msg('r-msg','');
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
     const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;$('r-shot').innerHTML='';$('r-shot').appendChild(v);
-    $('r-snap').classList.remove('hide');$('r-camon').classList.add('hide');}
-  catch(e){stopCam();msg('r-msg','Could not open the camera. Allow camera access in your browser, or use "choose / take a picture".')}};
+    $('r-snap').classList.remove('hide');$('r-camon').classList.add('hide');$('r-pick').classList.add('hide')}
+  catch(e){stopCam();$('r-capture').click()}};
+$('r-pick').onclick=()=>$('r-file').click();
 $('r-snap').onclick=()=>{const v=$('r-shot').querySelector('video');if(!v||!v.videoWidth)return;const u=toJpeg(v,v.videoWidth,v.videoHeight);stopCam();showShot(u)};
-$('r-retake').onclick=()=>{showShot('');$('r-file').value=''};
-$('r-file').onchange=()=>{const f=$('r-file').files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+$('r-retake').onclick=()=>{showShot('');$('r-file').value='';$('r-capture').value=''};
+$('r-file').onchange=$('r-capture').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{stopCam();showShot(toJpeg(im,im.naturalWidth,im.naturalHeight));URL.revokeObjectURL(url)};im.onerror=()=>msg('r-msg','Could not read this picture.');im.src=url};
 let saving=false;
 $('r-f').onsubmit=async e=>{e.preventDefault();if(saving)return;msg('r-msg','');
@@ -148,11 +149,11 @@ $('r-f').onsubmit=async e=>{e.preventDefault();if(saving)return;msg('r-msg','');
   if(dup)return msg('r-msg',dup.name+' is already registered. Each person can register only once.');
   saving=true;$('r-save').disabled=true;
   try{const r=await rpc('bt_admin_register',{p_token:token,p_name:name,p_name_key:key,p_photo:shot});photos[r.cid]=shot;
-    $('r-dname').textContent=name;$('r-dcode').textContent=r.code;
+    $('r-dname').textContent=name;$('r-dshot').innerHTML=`<img src="${esc(shot)}" alt="">`;$('r-dcode').textContent=r.code;
     $('r-form').classList.add('hide');$('r-done').classList.remove('hide');refresh()}
   catch(err){msg('r-msg',errText(err))}
   saving=false;renderRegStatus()};
-$('r-next').onclick=()=>{$('r-name').value='';showShot('');$('r-file').value='';msg('r-msg','');$('r-done').classList.add('hide');$('r-form').classList.remove('hide');$('r-dcode').textContent=''};
+$('r-next').onclick=()=>{$('r-name').value='';showShot('');$('r-file').value='';$('r-capture').value='';msg('r-msg','');$('r-done').classList.add('hide');$('r-form').classList.remove('hide');$('r-dcode').textContent=''};
 
 /* ---------- voting ---------- */
 let voter=null,pick=null,thxTimer=0;
