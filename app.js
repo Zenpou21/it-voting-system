@@ -66,11 +66,12 @@ function resTally(r){const t=S.tallies.find(x=>x.round===r.round);return t?t.mai
 function liveVisible(){const st=S.st;return isAdmin()&&st.phase==='voting'&&(S.cfg.liveScores||!st.open)}
 function totalVotes(id){let n=0,any=false;for(const r of S.results){const t=resTally(r);if(t){any=true;n+=t[id]||0}}return any?n:null}
 const CROWN='<svg class="crown" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 34 L8 8 L22 22 L32 4 L42 22 L56 8 L60 34 Z" fill="currentColor"/><rect x="4" y="34" width="56" height="5" rx="2" fill="currentColor"/></svg>';
-function winnerHTML(w){const t=totalVotes(w.id),u=safeImg(photos[w.id]);
-  return`<div class="champ"><div class="confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="left:${(i*53)%100}%;animation-delay:${(i%6)*0.4}s"></i>`).join('')}</div>
+function winnerHTML(w){const t=totalVotes(w.id),u=safeImg(photos[w.id]),rounds=S.results.length;
+  return`<div class="champ"><div class="confetti" aria-hidden="true">${Array.from({length:24},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:${(i%8)*0.5}s;animation-duration:${3.5+(i%5)*0.4}s"></i>`).join('')}</div>
   ${CROWN}<div class="champ-photo">${u?`<img src="${esc(u)}" alt="">`:`<div class="ph">${esc(w.name.charAt(0).toUpperCase())}</div>`}</div>
-  <p class="champ-label">Champion · Top 1</p><h2 class="champ-name">${esc(w.name)}</h2>
-  <p class="champ-sub">${esc(S.cfg.title)}${t!=null?' · '+t+' total votes':''}</p></div>`}
+  <p class="champ-label">Champion</p><h2 class="champ-name">${esc(w.name)}</h2>
+  <div class="champ-rule">★</div><p class="champ-sub">${esc(S.cfg.title)} · Top 1</p>
+  <div class="champ-stats">${t!=null?`<div><b>${t}</b><span>Total votes</span></div>`:''}<div><b>${rounds}</b><span>Rounds survived</span></div><div><b>${S.cons.length}</b><span>Contestants</span></div></div></div>`}
 
 /* ---------- routing ---------- */
 const VIEWS=['dashboard','register','vote','reveal','admin'];
