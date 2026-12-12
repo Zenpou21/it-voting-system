@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Botohan</title>
+<meta name="description" content="A contestant voting and elimination app for a reality-show style game. Contestants register with a name and photo and get a private voting code, then vote once per round for someone else while an admin opens rounds, runs eliminations and reveals who survives until one winner is left. Includes an admin console, registration kiosk, voting kiosk, live dashboard and reveal screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0e1d);--ink:light-dark(#11141d,#eef0f7);--mute:light-dark(#5b6172,#a3a9bd);
+--card:light-dark(#f0f2f8,#151a2e);--line:light-dark(#dde1ec,#262c45);
+--blue:#1b3bd4;--blue2:light-dark(#1b3bd4,#3a5cff);--red:#ff4a36;--sun:#ffcf33;--ok:#14a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.01em}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:22px}
+a{color:inherit}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid transparent;background:var(--blue2);color:#fff;font-weight:700;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+button.red{background:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:10px}
+.brand{font-family:Anton,sans-serif;font-size:28px;letter-spacing:.02em;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(255,74,54,.3)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a.on{background:#fff;color:var(--blue)}
+.hero{background:var(--blue);color:#fff;padding:18px 0 34px}
+.hero p{margin:6px 0 0;opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.stat{background:rgba(255,255,255,.1);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-family:Anton,sans-serif;font-size:44px;font-weight:400;line-height:1}
+.stat span{font-size:14px;opacity:.85}
+.path{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap}
+.path div{flex:1 1 90px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700;font-size:14px}
+.path div.done{background:rgba(255,255,255,.25)}
+.path div.now{background:var(--red)}
+.path small{display:block;font-weight:400;opacity:.85}
+main section{padding:28px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-top:16px}
+.card{background:var(--card);border-radius:16px;overflow:hidden;position:relative}
+.card img,.card .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--line)}
+.ph{display:flex!important;align-items:center;justify-content:center;font-family:Anton,sans-serif;font-size:56px;color:var(--mute)}
+.card .body{padding:10px 12px 12px}
+.card .nm{font-weight:800;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.card .sc{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;color:var(--mute);font-size:14px}
+.card .sc b{font-family:Anton,sans-serif;font-weight:400;font-size:30px;color:var(--ink)}
+.card .rk{position:absolute;top:8px;left:8px;background:var(--blue);color:#fff;border-radius:8px;padding:2px 9px;font-weight:800;font-size:14px}
+.card.out{opacity:.55;filter:grayscale(1)}
+.small .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.small .card .nm{font-size:14px}
+.winner{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:center;background:var(--sun);color:#1a1400;border-radius:20px;padding:20px;margin-top:22px}
+.winner img,.winner .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#e9bb1c}
+.winner h1{font-size:clamp(40px,8vw,72px)}
+@media(max-width:600px){.winner{grid-template-columns:1fr}}
+.panel{background:var(--card);border-radius:16px;padding:18px;margin-top:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 160px}
+.row>button{flex:0 0 auto}
+.note{color:var(--mute);font-size:14px}
+.msg{padding:12px 14px;border-radius:10px;margin-top:12px;font-weight:600}
+.msg.err{background:rgba(255,74,54,.15);color:light-dark(#b3200f,#ff8a7c)}
+.msg.ok{background:rgba(20,160,90,.15);color:light-dark(#0b6e3c,#5fdc9b)}
+.msg.info{background:rgba(27,59,212,.12)}
+.cam{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:700px){.cam{grid-template-columns:1fr}}
+.shot{width:100%;aspect-ratio:1;border-radius:16px;background:var(--card);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);text-align:center;padding:0}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.code{font-family:Anton,sans-serif;font-size:clamp(48px,10vw,84px);letter-spacing:.08em;color:var(--blue2);line-height:1}
+.pick{cursor:pointer;border:3px solid transparent;text-align:left;padding:0;background:var(--card);color:var(--ink);min-height:0;border-radius:16px;font-weight:400}
+.pick.sel{border-color:var(--red);box-shadow:0 0 0 4px rgba(255,74,54,.25)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td img{width:40px;height:40px;border-radius:8px;object-fit:cover;display:block}
+.cut td{border-bottom:3px dashed var(--red)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700;background:var(--line)}
+.tag.in{background:rgba(20,160,90,.18)}.tag.outt{background:rgba(255,74,54,.18)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--blue2)}
+.reveal .card{animation:pop .6s ease both}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.reveal .card{animation:none}}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg>div{background:var(--bg);border-radius:16px;padding:20px;max-width:460px;width:100%}
+.hide{display:none!important}
+.timer{display:inline-flex;align-items:baseline;gap:10px;margin-top:14px;padding:8px 16px;border-radius:12px;background:var(--red);color:#fff;font-weight:700}
+.timer b{font-family:Anton,sans-serif;font-weight:400;font-size:40px;line-height:1}
+.timer.end{background:#555}
+.radio{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}
+.radio input{width:22px;min-height:22px;margin-top:2px;flex:none}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><i></i><span id="brand">Botohan</span></div>
+  <nav id="nav">
+    <a href="#dashboard" data-v="dashboard">Dashboard</a>
+    <a href="#register" data-v="register" data-adm class="hide">Register</a>
+    <a href="#vote" data-v="vote">Vote</a>
+    <a href="#reveal" data-v="reveal">Reveal</a>
+    <a href="#admin" data-v="admin">Admin</a>
+  </nav>
+</div></header>
+<div id="sys" class="wrap"></div>
+
+<main>
+<!-- DASHBOARD -->
+<div id="v-dashboard" class="view">
+  <div class="hero"><div class="wrap">
+    <h1 id="d-title">Sino ang matitira?</h1>
+    <p id="d-sub">Naglo-load…</p>
+    <div id="d-timer"></div>
+    <div class="stats" id="d-stats"></div>
+    <div class="path" id="d-path"></div>
+    <div id="d-win"></div>
+  </div></div>
+  <div class="wrap">
+    <section><h2 id="d-head">Mga natitira</h2><p class="note" id="d-scnote"></p><div class="grid" id="d-active"></div></section>
+    <section class="small" id="d-outwrap"><h2>Na-eliminate</h2><div class="grid" id="d-out"></div></section>
+    <section id="d-histwrap"><h2>Resulta bawat round</h2><div id="d-hist"></div></section>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="v-register" class="view hide"><div class="wrap"><section>
+  <h1>Registration</h1>
+  <p class="note" id="r-status"></p>
+  <div id="r-form" class="cam" style="margin-top:16px">
+    <div>
+      <div class="shot" id="r-shot"><span>Wala pang picture</span></div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="r-camon">Buksan ang camera</button>
+        <button type="button" id="r-snap" class="hide">Kunan</button>
+        <button type="button" id="r-retake" class="alt hide">Ulitin</button>
+      </div>
+      <label class="note" style="margin-top:10px;font-weight:400">O kumuha / mag-upload ng picture:
+        <input type="file" id="r-file" accept="image/*" capture="user"></label>
+    </div>
+    <form id="r-f">
+      <label for="r-name">Buong pangalan</label>
+      <input id="r-name" autocomplete="off" maxlength="60" placeholder="Hal. Juan Dela Cruz">
+      <div class="row" style="margin-top:14px"><button id="r-save">I-register</button></div>
+      <div id="r-msg"></div>
+    </form>
+  </div>
+  <div id="r-done" class="hide panel" style="text-align:center">
+    <p style="margin:0">Registered na si</p>
+    <h2 id="r-dname"></h2>
+    <p class="note" style="margin:14px 0 4px">Ito ang iyong voting code. Isulat o i-picture, at huwag ipakita sa iba.</p>
+    <div class="code" id="r-dcode"></div>
+    <div class="row" style="justify-content:center;margin-top:18px"><button id="r-next">Susunod na mag-register</button></div>
+  </div>
+</section></div></div>
+
+<!-- VOTE -->
+<div id="v-vote" class="view hide"><div class="wrap"><section>
+  <h1>Bumoto</h1>
+  <p class="note" id="vt-status"></p>
+  <div id="vt-timer"></div>
+  <form id="vt-codef" class="panel">
+    <label for="vt-code">Ilagay ang iyong 3-digit voting code</label>
+    <div class="row"><input id="vt-code" autocomplete="off" inputmode="numeric" maxlength="3" placeholder="000" style="font-size:32px;letter-spacing:.3em;text-align:center;max-width:220px"><button id="vt-go">Tuloy</button></div>
+    <div id="vt-msg"></div>
+  </form>
+  <div id="vt-ballot" class="hide">
+    <div class="panel row" style="align-items:center">
+      <div style="flex:0 0 64px" id="vt-meimg"></div>
+      <div><b id="vt-me"></b><div class="note" id="vt-meinfo"></div></div>
+      <button class="alt" id="vt-cancel" type="button">Hindi ako ito</button>
+    </div>
+    <h2 style="margin-top:20px">Sino ang iboboto mo?</h2>
+    <div class="grid" id="vt-cands"></div>
+    <div class="panel row" style="position:sticky;bottom:10px;align-items:center">
+      <div id="vt-pickinfo">Pumili ng isang contestant.</div>
+      <button id="vt-confirm" disabled>Kumpirmahin ang boto</button>
+    </div>
+    <div id="vt-msg2"></div>
+  </div>
+  <div id="vt-thanks" class="hide panel" style="text-align:center">
+    <h2>Salamat sa pagboto!</h2>
+    <p id="vt-thx"></p>
+    <p class="note">Babalik sa code screen in a few seconds.</p>
+  </div>
+</section></div></div>
+
+<!-- REVEAL -->
+<div id="v-reveal" class="view hide"><div class="wrap"><section class="reveal">
+  <div class="row" style="align-items:center">
+    <h1 id="rv-title" style="flex:1 1 300px">Wala pang resulta</h1>
+    <select id="rv-round" style="flex:0 0 180px" aria-label="Round"></select>
+  </div>
+  <p class="note" id="rv-sub"></p>
+  <div class="row" style="margin-top:10px"><button id="rv-next">Ipakita ang susunod</button><button class="alt" id="rv-all">Ipakita lahat</button><button class="alt" id="rv-reset">Simula ulit</button></div>
+  <div id="rv-win"></div>
+  <h2 style="margin-top:24px" id="rv-safe-h">Ligtas</h2>
+  <div class="grid" id="rv-safe"></div>
+  <div class="small" id="rv-outwrap"><h2 style="margin-top:28px">Na-eliminate ngayong round</h2><div class="grid" id="rv-out"></div></div>
+</section></div></div>
+
+<!-- ADMIN -->
+<div id="v-admin" class="view hide"><div class="wrap"><section>
+  <div id="a-lock" class="panel" style="max-width:460px">
+    <h2 id="a-lockh">Admin</h2>
+    <form id="a-pinf">
+      <label for="a-pin" id="a-pinl">Admin PIN</label>
+      <input id="a-pin" type="password" inputmode="numeric" autocomplete="current-password">
+      <div class="row" style="margin-top:12px"><button id="a-pinb">Buksan</button></div>
+      <div id="a-pinmsg"></div>
+    </form>
+  </div>
+  <div id="a-main" class="hide">
+    <div class="row" style="align-items:center"><h1 style="flex:1 1 300px">Admin console</h1><button class="alt" id="a-lockb" style="flex:0 0 auto">I-lock</button></div>
+
+    <div class="panel">
+      <h3 id="a-phase">Status</h3>
+      <div id="a-timer"></div>
+      <p class="note" id="a-phasenote"></p>
+      <div class="row" id="a-actions" style="margin-top:8px"></div>
+      <div id="a-amsg"></div>
+      <div id="a-tally" style="margin-top:14px"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Settings</h3>
+      <p class="note">Ang bilang ng rounds at Top N ay mababago lang habang registration pa.</p>
+      <form id="s-f">
+        <div class="row">
+          <div><label for="s-title">Pangalan ng show</label><input id="s-title" maxlength="40"></div>
+          <div><label for="s-max">Max na contestants</label><input id="s-max" type="number" min="2" max="200"></div>
+          <div><label for="s-rounds">Ilang rounds</label><select id="s-rounds"></select></div>
+        </div>
+        <div class="row" id="s-cuts" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <div><label for="s-thr">Final stage kapag natira ay ≤</label><input id="s-thr" type="number" min="1" max="50"></div>
+          <div><label for="s-sec">Countdown bawat round (segundo, 0 = walang timer)</label><input id="s-sec" type="number" min="0" max="3600"></div>
+        </div>
+        <fieldset style="border:0;padding:0;margin:14px 0 0">
+          <legend style="font-weight:600;font-size:14px">Sino ang boboto sa final stage?</legend>
+          <label class="radio"><input type="radio" name="s-fv" value="jury"><span><b>Jury</b>: ang mga na-eliminate ang boboto; hindi na boboto ang finalists.</span></label>
+          <label class="radio"><input type="radio" name="s-fv" value="finalists"><span><b>Finalists</b>: ang natitira pa rin ang boboto (hindi sa sarili).</span></label>
+          <label class="radio"><input type="radio" name="s-fv" value="both"><span><b>Lahat</b>: jury at finalists, bawal pa rin ang sarili.</span></label>
+        </fieldset>
+        <label class="radio" style="margin-top:10px"><input type="checkbox" id="s-live"><span>Sa admin device: ipakita ang live scores habang bukas pa ang botohan</span></label>
+        <label class="radio"><input type="checkbox" id="s-pub"><span>Ipakita ang bilang ng boto sa lahat pagkatapos ng elimination (naka-off: ikaw lang ang makakakita ng boto)</span></label>
+        <div class="row" style="margin-top:12px"><button id="s-save">I-save ang settings</button></div>
+        <div id="s-msg"></div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="align-items:center"><h3 style="flex:1 1 200px">Contestants at codes</h3><button class="alt" id="a-showcodes" style="flex:0 0 auto">Ipakita ang codes</button><button class="alt" id="a-copy" style="flex:0 0 auto">Copy results</button></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Pangalan</th><th>Status</th><th>Code</th><th>Kabuuang boto</th><th></th></tr></thead><tbody id="a-list"></tbody></table></div>
+      <div id="a-lmsg"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Reset</h3>
+      <p class="note">I-type ang RESET para burahin lahat: contestants, codes, boto at resulta. Hindi na ito maibabalik.</p>
+      <div class="row"><input id="a-rst" placeholder="RESET" autocomplete="off"><button class="red" id="a-rstb">Burahin lahat</button></div>
+      <div class="row" style="margin-top:10px"><div><label for="a-newpin">Palitan ang admin PIN</label><input id="a-newpin" type="password" inputmode="numeric" autocomplete="off"></div><button class="alt" id="a-newpinb">Palitan</button></div>
+      <div id="a-rmsg"></div>
+    </div>
+  </div>
+</section></div></div>
+</main>
+
+<div id="dlg" class="dlg hide"><div><h3 id="dlg-h"></h3><p id="dlg-p"></p><div class="row"><button id="dlg-y">Oo</button><button class="alt" id="dlg-n">Hindi</button></div></div></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF_CFG={title:'Botohan',maxContestants:20,cuts:[5,3,1],finalThreshold:5,finalVoters:'jury',liveScores:false,publicScores:false,roundSeconds:120};
+const DEF_ST={phase:'registration',round:0,open:false};
+let sb=null,token=null,off=0;
+try{token=localStorage.getItem('bt-admin-token')}catch(e){}
+const S={cfg:{...DEF_CFG},st:{...DEF_ST},cons:[],votes:[],results:[],tallies:[],codes:{},hasPin:true,loaded:false,cfgLoaded:false};
+const photos={};
+const isAdmin=()=>!!token;
+const nowMs=()=>Date.now()+off;
+
+/* ---------- helpers ---------- */
+const byId=id=>S.cons.find(c=>c.id===id);
+const active=()=>S.cons.filter(c=>c.status!=='eliminated');
+const out=()=>S.cons.filter(c=>c.status==='eliminated');
+const normName=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const safeImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(u)?u:'';
+function photo(c,cls=''){const u=safeImg(c&&photos[c.id]);return u?`<img src="${esc(u)}" alt="" class="${cls}">`:`<div class="ph ${cls}">${esc((c&&c.name||'?').trim().charAt(0).toUpperCase())}</div>`}
+function msg(el,text,kind='err'){$(el).innerHTML=text?`<div class="msg ${kind}">${esc(text)}</div>`:''}
+function ask(h,p){return new Promise(res=>{$('dlg-h').textContent=h;$('dlg-p').textContent=p;$('dlg').classList.remove('hide');$('dlg-y').focus();
+  const done=v=>{$('dlg').classList.add('hide');$('dlg-y').onclick=$('dlg-n').onclick=null;res(v)};$('dlg-y').onclick=()=>done(true);$('dlg-n').onclick=()=>done(false)})}
+const fmtT=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const REASON={no_voting:'Walang bukas na botohan ngayon.',closed:'Sarado na ang botohan para sa round na ito.',eliminated:'Na-eliminate ka na kaya hindi ka na makakaboto.',
+  finalist:'Finalist ka na kaya hindi ka na makakaboto. Ang jury (mga na-eliminate) ang boboto.',voted:'Nakaboto ka na ngayong round. Hintayin ang susunod.',
+  bad_code:'Hindi tama ang code.',too_many:'Masyadong maraming maling subok mula sa network na ito. Maghintay ng 2 minuto.',session_expired:'Nag-expire ang session. Ilagay ulit ang code.',
+  round_changed:'Nagbago ang round. Ilagay ulit ang code.',bad_target:'Hindi pwedeng iboto ang napili.',not_admin:'Nag-expire ang admin login. Mag-login ulit.',
+  bad_pin:'Mali ang PIN.',bad_pin_format:'4 hanggang 12 na numero lang ang PIN.',reg_closed:'Sarado na ang registration.',full:'Puno na ang slots.',
+  duplicate:'Naka-register na ang pangalang ito. Isang beses lang pwede mag-register bawat tao.',bad_photo:'Hindi tanggap ang picture.',no_codes:'Ubos na ang 3-digit codes.',already_done:'Tapos na ang elimination ng round na ito.'};
+const errText=e=>{const m=(e&&e.message)||String(e);for(const k in REASON)if(m===k||m.endsWith(k))return REASON[k];return'May error: '+m};
+async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error){if(error.message==='not_admin')logout();throw error}return data}
+
+/* ---------- game logic ---------- */
+const totalCuts=()=>S.cfg.cuts.length;
+const keepFor=r=>S.cfg.cuts[r-1];
+function finalStage(){return active().length<=S.cfg.finalThreshold}
+function isOpenNow(){const st=S.st;return st.phase==='voting'&&st.open&&(!st.endsAt||nowMs()<st.endsAt)}
+function curTB(){const st=S.st;return st.tb&&st.tbs?st.tbs[st.tb-1]:null}
+function curKey(){const t=curTB();return t?t.key:S.st.mainKey}
+function pool(){const t=curTB();return t?t.ids.map(byId).filter(Boolean):active()}
+function canVoteAs(c){const a=c.status!=='eliminated',fs=finalStage(),fv=S.cfg.finalVoters;if(!fs)return a;return fv==='jury'?!a:fv==='finalists'?a:true}
+function eligibleVoters(){return S.st.phase==='voting'?S.cons.filter(canVoteAs):[]}
+function validBallots(key,ids){const allowed=new Set(ids),seen=new Set(),okv=[];
+  for(const v of S.votes)if(v.key===key&&allowed.has(v.target)&&v.target!==v.cid&&!seen.has(v.cid)){seen.add(v.cid);okv.push(v)}return okv}
+function tallyKey(key,ids){const t={};for(const v of validBallots(key,ids))t[v.target]=(t[v.target]||0)+1;return t}
+function resolveRound(){const st=S.st,keep=keepFor(st.round),act=active();
+  const main=tallyKey(st.mainKey,act.map(c=>c.id));
+  const rk=act.map(c=>({c,n:main[c.id]||0})).sort((a,b)=>b.n-a.n||(a.c.createdAt||0)-(b.c.createdAt||0));
+  let sure=[],tied=[],slots=0,tbTallies=[];
+  if(rk.length<=keep)sure=rk.map(x=>x.c.id);
+  else{const cutN=rk[keep-1].n;
+    if(rk[keep].n!==cutN)sure=rk.slice(0,keep).map(x=>x.c.id);
+    else{sure=rk.filter(x=>x.n>cutN).map(x=>x.c.id);tied=rk.filter(x=>x.n===cutN).map(x=>x.c.id);slots=keep-sure.length;
+      for(const tb of st.tbs||[]){if(!tied.length)break;
+        const t=tallyKey(tb.key,tb.ids);tbTallies.push({ids:tb.ids,slots:tb.slots,tally:t});
+        if(st.tb&&tb===curTB()&&st.open)break;
+        const r2=tied.map(id=>({id,n:t[id]||0})).sort((a,b)=>b.n-a.n);
+        const c2=r2[slots-1].n;
+        if(r2.length>slots&&r2[slots].n===c2){const up=r2.filter(x=>x.n>c2).map(x=>x.id);sure=sure.concat(up);slots-=up.length;tied=r2.filter(x=>x.n===c2).map(x=>x.id)}
+        else{sure=sure.concat(r2.slice(0,slots).map(x=>x.id));tied=[];slots=0}}}}
+  return{keep,main,rk,sure,tied,slots,tbTallies,resolved:!tied.length}}
+function resTally(r){const t=S.tallies.find(x=>x.round===r.round);return t?t.main:(r.tally||null)}
+function liveVisible(){const st=S.st;return isAdmin()&&st.phase==='voting'&&(S.cfg.liveScores||!st.open)}
+function totalVotes(id){let n=0,any=false;for(const r of S.results){const t=resTally(r);if(t){any=true;n+=t[id]||0}}
+  if(liveVisible()){any=true;n+=tallyKey(S.st.mainKey,active().map(c=>c.id))[id]||0}return any?n:null}
+
+/* ---------- routing ---------- */
+const VIEWS=['dashboard','register','vote','reveal','admin'];
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='register'&&!isAdmin()))v='dashboard';
+  for(const x of VIEWS)$('v-'+x).classList.toggle('hide',x!==v);
+  for(const a of document.querySelectorAll('#nav a')){a.classList.toggle('on',a.dataset.v===v);if(a.hasAttribute('data-adm'))a.classList.toggle('hide',!isAdmin())}
+  if(v!=='register')stopCam();
+  render();}
+window.addEventListener('hashchange',route);
+const curView=()=>VIEWS.find(x=>!$('v-'+x).classList.contains('hide'));
+
+/* ---------- render ---------- */
+function render(){
+  $('brand').textContent=S.cfg.title||'Botohan';document.title=S.cfg.title||'Botohan';
+  renderDash();renderRegStatus();renderVoteStatus();renderReveal();renderAdmin();tick();
+}
+function phaseLine(){const st=S.st,n=totalCuts(),t=curTB();
+  if(!S.loaded)return'Naglo-load…';
+  if(st.phase==='registration')return'Registration pa. '+S.cons.length+' / '+S.cfg.maxContestants+' contestants.';
+  if(st.phase==='voting')return'Round '+st.round+' of '+n+(t?' · TIE-BREAK round para sa '+t.slots+' slot':' · papunta sa Top '+keepFor(st.round))+' · '+(isOpenNow()?'Bukas ang botohan':'Sarado na ang botohan, hinihintay ang resulta');
+  if(st.phase==='results')return'Tapos ang Round '+st.round+'. Hinihintay ang Round '+(st.round+1)+'.';
+  if(st.phase==='finished')return'Tapos na ang laban. May winner na!';return''}
+function timerHTML(){const st=S.st;if(st.phase!=='voting'||!st.open||!st.endsAt)return'';const left=st.endsAt-nowMs();
+  return`<div class="timer ${left<=0?'end':''}"><b>${left>0?fmtT(left):'0:00'}</b><span>${left>0?'natitirang oras para bumoto':'Tapos na ang oras'}</span></div>`}
+let lastTimer='';
+function tick(){const h=timerHTML();if(h!==lastTimer){lastTimer=h;for(const id of ['d-timer','vt-timer','a-timer'])$(id).innerHTML=h}}
+let autoClosing=false,wasOpen=null;
+setInterval(()=>{tick();const o=isOpenNow();if(wasOpen!==null&&o!==wasOpen)render();wasOpen=o;
+  const st=S.st;if(isAdmin()&&sb&&st.phase==='voting'&&st.open&&st.endsAt&&nowMs()>st.endsAt+1500&&!autoClosing){autoClosing=true;
+    rpc('bt_admin_set_state',{p_token:token,p_state:{...st,open:false},p_seconds:null}).then(refresh).catch(()=>{}).finally(()=>autoClosing=false)}},500);
+
+function renderDash(){
+  const st=S.st,act=active(),t=curTB();
+  $('d-title').textContent=st.phase==='finished'?'May winner na!':st.phase==='registration'?'Kilalanin ang mga contestants':t?'Tie-break round!':'Top '+act.length+' na lang!';
+  $('d-sub').textContent=phaseLine();
+  const stats=[[act.length,'Natitira'],[out().length,'Na-eliminate']];
+  if(st.phase==='voting'&&isAdmin()){const ev=eligibleVoters(),voted=new Set(validBallots(curKey(),pool().map(c=>c.id)).map(v=>v.cid));stats.push([ev.filter(c=>voted.has(c.id)).length+' / '+ev.length,'Nakaboto na'])}
+  if(st.phase==='voting'&&finalStage())stats.push([S.cfg.finalVoters==='jury'?'Jury':S.cfg.finalVoters==='both'?'Lahat':'Finalists','Boboto sa final stage']);
+  $('d-stats').innerHTML=stats.map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const steps=[{l:'Registration',s:S.cons.length+' contestants',k:0}].concat(S.cfg.cuts.map((n,i)=>({l:'Round '+(i+1),s:'Top '+n,k:i+1})));
+  const cur=st.phase==='registration'?0:st.phase==='finished'?99:st.round;
+  $('d-path').innerHTML=steps.map(x=>{const cls=x.k<cur||(x.k===cur&&st.phase==='results')?'done':x.k===cur?'now':'';return`<div class="${cls}">${esc(x.l)}<small>${esc(x.s)}</small></div>`}).join('');
+  const w=st.phase==='finished'&&st.winner&&byId(st.winner),wt=w&&totalVotes(w.id);
+  $('d-win').innerHTML=w?`<div class="winner">${photo(w)}<div><p style="margin:0;font-weight:800">${esc(S.cfg.title)} · Top 1</p><h1>${esc(w.name)}</h1>${wt!=null?`<p style="margin:6px 0 0">Kabuuang boto: <b>${wt}</b></p>`:''}</div></div>`:'';
+  $('d-head').textContent=st.phase==='registration'?'Mga contestants':'Mga natitira';
+  $('d-scnote').textContent=st.phase==='voting'&&st.open&&isAdmin()&&!S.cfg.liveScores?'Nakatago muna ang scores ng round na ito hanggang isara ang botohan.':!isAdmin()&&!S.cfg.publicScores&&st.phase!=='registration'?'Hindi ipinapakita ang bilang ng boto.':'';
+  const tbIds=new Set(t?t.ids:[]);
+  let list=act.map(c=>({c,t:totalVotes(c.id)}));const sc=list.some(x=>x.t!=null)&&st.phase!=='registration';
+  if(sc)list.sort((a,b)=>(b.t||0)-(a.t||0));else list.sort((a,b)=>(a.c.createdAt||0)-(b.c.createdAt||0));
+  $('d-active').innerHTML=list.length?list.map((x,i)=>`<div class="card">${sc?`<span class="rk">#${i+1}</span>`:''}${tbIds.has(x.c.id)?'<span class="rk" style="left:auto;right:8px;background:var(--red)">Tie-break</span>':''}${photo(x.c)}<div class="body"><div class="nm">${esc(x.c.name)}</div>${sc?`<div class="sc"><span>Kabuuang boto</span><b>${x.t??''}</b></div>`:''}</div></div>`).join(''):`<p class="note">${S.loaded?'Wala pang naka-register.':'Naglo-load…'}</p>`;
+  const o=out().sort((a,b)=>(b.outRound||0)-(a.outRound||0));
+  $('d-outwrap').classList.toggle('hide',!o.length);
+  $('d-out').innerHTML=o.map(c=>{const tv=totalVotes(c.id);return`<div class="card out">${photo(c)}<div class="body"><div class="nm">${esc(c.name)}</div><div class="sc"><span>Out sa R${esc(c.outRound)}</span><b>${tv??''}</b></div></div></div>`}).join('');
+  const rs=[...S.results].sort((a,b)=>a.round-b.round);
+  $('d-histwrap').classList.toggle('hide',!rs.length);
+  $('d-hist').innerHTML=rs.map(r=>{const tl=resTally(r),tt=S.tallies.find(x=>x.round===r.round),max=Math.max(1,...Object.values(tl||{}));
+    const ids=(r.survivors||[]).concat(r.eliminated||[]);
+    let h=`<div class="panel"><h3>Round ${esc(r.round)} · Top ${esc(r.keep)}${r.tieRounds?' <span class="tag outt">'+esc(r.tieRounds)+' tie-break round</span>':''}</h3>`;
+    h+=ids.map(id=>{const c=byId(id);if(!c)return'';const inn=(r.survivors||[]).includes(id),n=tl?(tl[id]||0):null;
+      return`<div style="margin-top:8px"><div class="row" style="justify-content:space-between;gap:6px"><span style="flex:1 1 auto">${esc(c.name)} <span class="tag ${inn?'in':'outt'}">${inn?'Ligtas':'Out'}</span></span>${n!=null?`<b style="flex:0 0 auto">${n}</b>`:''}</div>${n!=null?`<div class="bar"><i style="width:${n/max*100}%"></i></div>`:''}</div>`}).join('');
+    if(tt&&tt.tbs&&tt.tbs.length)h+=tt.tbs.map((b,i)=>`<p class="note" style="margin-top:10px"><b>Tie-break ${i+1}</b> (para sa ${esc(b.slots)} slot): `+b.ids.map(id=>esc((byId(id)||{}).name)+' '+((b.tally||{})[id]||0)).join(', ')+'</p>').join('');
+    return h+'</div>'}).join('');
+}
+
+/* ---------- registration (admin device) ---------- */
+let stream=null,shot='';
+function renderRegStatus(){const st=S.st,full=S.cons.length>=S.cfg.maxContestants;
+  const open=st.phase==='registration'&&!full;
+  $('r-status').textContent=st.phase!=='registration'?'Sarado na ang registration dahil nagsimula na ang botohan.':full?'Puno na: '+S.cons.length+' / '+S.cfg.maxContestants+' contestants.':S.cons.length+' / '+S.cfg.maxContestants+' naka-register. Isang registration lang bawat tao.';
+  $('r-save').disabled=!open||!sb;}
+function stopCam(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}$('r-snap').classList.add('hide')}
+function showShot(u){shot=u;$('r-shot').innerHTML=u?`<img src="${esc(u)}" alt="Picture ng contestant">`:'<span>Wala pang picture</span>';$('r-retake').classList.toggle('hide',!u);$('r-camon').classList.toggle('hide',!!u)}
+function toJpeg(src,w,h){const c=document.createElement('canvas'),Z=320;c.width=c.height=Z;const s=Math.min(w,h);
+  c.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,Z,Z);return c.toDataURL('image/jpeg',.75)}
+$('r-camon').onclick=async()=>{msg('r-msg','');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=stream;$('r-shot').innerHTML='';$('r-shot').appendChild(v);
+    $('r-snap').classList.remove('hide');$('r-camon').classList.add('hide');}
+  catch(e){stopCam();msg('r-msg','Hindi mabuksan ang camera. Payagan ang camera sa browser, o gamitin ang "kumuha / mag-upload ng picture".','info')}};
+$('r-snap').onclick=()=>{const v=$('r-shot').querySelector('video');if(!v||!v.videoWidth)return;const u=toJpeg(v,v.videoWidth,v.videoHeight);stopCam();showShot(u)};
+$('r-retake').onclick=()=>{showShot('');$('r-file').value=''};
+$('r-file').onchange=()=>{const f=$('r-file').files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{stopCam();showShot(toJpeg(im,im.naturalWidth,im.naturalHeight));URL.revokeObjectURL(url)};im.onerror=()=>msg('r-msg','Hindi mabasa ang picture na ito.');im.src=url};
+let saving=false;
+$('r-f').onsubmit=async e=>{e.preventDefault();if(saving)return;msg('r-msg','');
+  const name=$('r-name').value.trim().replace(/\s+/g,' ');
+  if(S.st.phase!=='registration')return msg('r-msg','Sarado na ang registration.');
+  if(S.cons.length>=S.cfg.maxContestants)return msg('r-msg','Puno na ang slots.');
+  if(name.length<2)return msg('r-msg','Ilagay ang buong pangalan.');
+  if(!shot)return msg('r-msg','Kailangan ng picture. Buksan ang camera o mag-upload.');
+  const key=normName(name);const dup=S.cons.find(c=>normName(c.name)===key);
+  if(dup)return msg('r-msg','Naka-register na si '+dup.name+'. Isang beses lang pwede mag-register bawat tao.');
+  saving=true;$('r-save').disabled=true;
+  try{const r=await rpc('bt_admin_register',{p_token:token,p_name:name,p_name_key:key,p_photo:shot});photos[r.cid]=shot;
+    $('r-dname').textContent=name;$('r-dcode').textContent=r.code;
+    $('r-form').classList.add('hide');$('r-done').classList.remove('hide');refresh()}
+  catch(err){msg('r-msg',errText(err))}
+  saving=false;renderRegStatus()};
+$('r-next').onclick=()=>{$('r-name').value='';showShot('');$('r-file').value='';msg('r-msg','');$('r-done').classList.add('hide');$('r-form').classList.remove('hide');$('r-dcode').textContent='';$('r-name').focus()};
+
+/* ---------- voting (any device) ---------- */
+let voter=null,pick=null,thxTimer=0;
+function renderVoteStatus(){const st=S.st,t=curTB();
+  $('vt-status').textContent=st.phase==='voting'?('Round '+st.round+(t?' · Tie-break':'')+' · '+(isOpenNow()?'Bukas ang botohan. Isang boto lang bawat round, at bawal iboto ang sarili.':'Sarado na ang botohan.'))+(isOpenNow()&&finalStage()?' Final stage: '+(S.cfg.finalVoters==='jury'?'ang mga na-eliminate (jury) ang boboto.':S.cfg.finalVoters==='both'?'jury at finalists ang boboto.':'ang finalists ang boboto.'):''):(S.loaded?'Walang bukas na botohan ngayon.':'Naglo-load…');
+  if(voter&&!$('vt-ballot').classList.contains('hide')&&(!isOpenNow()||voter.key!==curKey())){resetVote();msg('vt-msg',isOpenNow()?REASON.round_changed:REASON.closed)}}
+function resetVote(){voter=null;pick=null;$('vt-ballot').classList.add('hide');$('vt-thanks').classList.add('hide');$('vt-codef').classList.remove('hide');$('vt-code').value='';msg('vt-msg2','')}
+$('vt-codef').onsubmit=async e=>{e.preventDefault();msg('vt-msg','');
+  const code=$('vt-code').value.replace(/\D/g,'');if(code.length!==3)return msg('vt-msg','Ang code ay 3 numero.');
+  if(!sb)return msg('vt-msg','Hindi pa konektado ang database.');
+  $('vt-go').disabled=true;let r;
+  try{r=await rpc('bt_voter_login',{p_code:code})}catch(err){$('vt-go').disabled=false;return msg('vt-msg',errText(err))}
+  $('vt-go').disabled=false;
+  if(!r.ok)return msg('vt-msg',(r.name?r.name+': ':'')+(REASON[r.reason]||r.reason));
+  await refresh();
+  const c=byId(r.cid)||{id:r.cid,name:r.name};
+  voter={id:r.cid,key:r.key,token:r.token};pick=null;$('vt-me').textContent=r.name;$('vt-meimg').innerHTML=photo(c);
+  $('vt-meinfo').textContent=(c.status==='eliminated'?'Jury vote · ':'')+'Round '+S.st.round+(curTB()?' · Tie-break':'');
+  const targets=(r.targets||[]).map(byId).filter(Boolean);
+  $('vt-cands').innerHTML=targets.map(t=>`<button type="button" class="pick card" data-id="${esc(t.id)}">${photo(t)}<div class="body"><div class="nm">${esc(t.name)}</div></div></button>`).join('');
+  $('vt-codef').classList.add('hide');$('vt-ballot').classList.remove('hide');$('vt-confirm').disabled=true;$('vt-pickinfo').textContent='Pumili ng isang contestant.'};
+$('vt-cands').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;pick=b.dataset.id;
+  for(const x of $('vt-cands').children)x.classList.toggle('sel',x===b);
+  $('vt-pickinfo').textContent='Iboboto mo si '+(byId(pick)||{}).name+'.';$('vt-confirm').disabled=false};
+$('vt-cancel').onclick=resetVote;
+$('vt-confirm').onclick=async()=>{if(!voter||!pick)return;$('vt-confirm').disabled=true;
+  try{await rpc('bt_cast_vote',{p_token:voter.token,p_target:pick,p_key:voter.key});
+    $('vt-thx').textContent='Naitala ang boto mo.';$('vt-ballot').classList.add('hide');$('vt-thanks').classList.remove('hide');
+    voter=null;pick=null;clearTimeout(thxTimer);thxTimer=setTimeout(resetVote,4000);refresh()}
+  catch(err){const m=errText(err);if(/voted|closed|round_changed|session_expired|eliminated|finalist|no_voting/.test(err.message||'')){resetVote();msg('vt-msg',m)}else{$('vt-confirm').disabled=false;msg('vt-msg2',m)}}};
+$('vt-code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)};
+
+/* ---------- reveal ---------- */
+let rvShown=0,rvRound=null;
+function rvResult(){const rs=[...S.results].sort((a,b)=>a.round-b.round);if(!rs.length)return null;return rs.find(r=>r.round===rvRound)||rs[rs.length-1]}
+function renderReveal(){const rs=[...S.results].sort((a,b)=>a.round-b.round);
+  const sel=$('rv-round');const opts=rs.map(r=>`<option value="${r.round}">Round ${r.round}</option>`).join('');if(sel.dataset.o!==opts){sel.innerHTML=opts;sel.dataset.o=opts}
+  const r=rvResult();$('rv-round').classList.toggle('hide',!r);
+  if(!r){$('rv-title').textContent='Wala pang resulta';$('rv-sub').textContent='Lalabas dito ang resulta pagkatapos ng unang elimination.';$('rv-safe').innerHTML=$('rv-out').innerHTML=$('rv-win').innerHTML='';$('rv-outwrap').classList.add('hide');$('rv-safe-h').classList.add('hide');$('rv-next').disabled=true;return}
+  if(rvRound==null)rvRound=r.round;sel.value=r.round;
+  const isFinal=S.st.phase==='finished'&&S.st.winner&&r.round===Math.max(...rs.map(x=>x.round));
+  $('rv-title').textContent=isFinal?'Ang ating Top 1':'Round '+r.round+': Top '+r.keep;
+  const surv=(r.survivors||[]).map(byId).filter(Boolean),gone=(r.eliminated||[]).map(byId).filter(Boolean);
+  const order=[...surv].reverse();const n=Math.min(rvShown,order.length);
+  $('rv-sub').textContent=n<order.length?('Naipakita: '+n+' / '+order.length+' na ligtas'):'Kumpleto na ang reveal.';
+  $('rv-safe-h').classList.remove('hide');$('rv-safe-h').textContent=isFinal?'Top '+surv.length:'Ligtas';
+  const t=resTally(r);const sc=c=>t?`<div class="sc"><span>Boto sa round</span><b>${t[c.id]||0}</b></div>`:'';
+  $('rv-safe').innerHTML=order.slice(0,n).reverse().map(c=>`<div class="card">${photo(c)}<div class="body"><div class="nm">${esc(c.name)}</div>${sc(c)}</div></div>`).join('');
+  const all=n>=order.length;
+  $('rv-outwrap').classList.toggle('hide',!all||!gone.length);
+  $('rv-out').innerHTML=all?gone.map(c=>`<div class="card out">${photo(c)}<div class="body"><div class="nm">${esc(c.name)}</div>${sc(c)}</div></div>`).join(''):'';
+  const w=isFinal&&all&&byId(S.st.winner);
+  $('rv-win').innerHTML=w?`<div class="winner">${photo(w)}<div><p style="margin:0;font-weight:800">Winner</p><h1>${esc(w.name)}</h1></div></div>`:'';
+  $('rv-next').disabled=all;}
+$('rv-next').onclick=()=>{rvShown++;renderReveal()};
+$('rv-all').onclick=()=>{rvShown=999;renderReveal()};
+$('rv-reset').onclick=()=>{rvShown=0;renderReveal()};
+$('rv-round').onchange=e=>{rvRound=+e.target.value;rvShown=0;renderReveal()};
+
+/* ---------- admin ---------- */
+let showCodes=false,busy=false;
+function logout(){token=null;try{localStorage.removeItem('bt-admin-token')}catch(e){}S.votes=[];S.tallies=[];S.codes={};route()}
+function renderLock(){const has=S.hasPin;
+  $('a-lock').classList.toggle('hide',isAdmin());$('a-main').classList.toggle('hide',!isAdmin());
+  $('a-lockh').textContent=has?'Admin':'Gumawa ng admin PIN';
+  $('a-pinl').textContent=has?'Admin PIN':'Bagong admin PIN (6 o higit pang numero ang mas ligtas)';
+  $('a-pinb').textContent=has?'Mag-login':'I-save ang PIN';}
+$('a-pinf').onsubmit=async e=>{e.preventDefault();const p=$('a-pin').value.trim();msg('a-pinmsg','');
+  if(!sb)return msg('a-pinmsg','Hindi pa konektado ang database.');
+  if(!/^\d{4,12}$/.test(p))return msg('a-pinmsg',REASON.bad_pin_format);
+  try{const r=await rpc('bt_admin_login',{p_pin:p});token=r.token;try{localStorage.setItem('bt-admin-token',token)}catch(e){}$('a-pin').value='';await refresh();route()}
+  catch(err){msg('a-pinmsg',errText(err))}};
+$('a-lockb').onclick=logout;
+$('a-newpinb').onclick=async()=>{const p=$('a-newpin').value.trim();if(!/^\d{4,12}$/.test(p))return msg('a-rmsg',REASON.bad_pin_format);
+  try{await rpc('bt_admin_change_pin',{p_token:token,p_pin:p});$('a-newpin').value='';msg('a-rmsg','Napalitan ang PIN. Na-logout ang ibang admin devices.','ok')}catch(err){msg('a-rmsg',errText(err))}};
+
+function renderAdmin(){renderLock();if(!isAdmin())return;const st=S.st,n=totalCuts(),t=curTB(),open=isOpenNow();
+  $('a-phase').textContent={registration:'Registration',voting:'Round '+st.round+' of '+n+(t?' · tie-break':'')+(open?' · bukas':' · sarado'),results:'Tapos ang Round '+st.round,finished:'Tapos na: may winner'}[st.phase]||st.phase;
+  $('a-phasenote').textContent=phaseLine();
+  let R=null;if(st.phase==='voting')R=resolveRound();
+  const A=[];
+  if(st.phase==='registration')A.push(['start','Simulan ang Round 1']);
+  if(st.phase==='voting'&&st.open){A.push(['close','Isara ang botohan ngayon']);if(st.endsAt)A.push(['plus','Dagdag 30 segundo','alt'])}
+  if(st.phase==='voting'&&!st.open){
+    if(R.resolved)A.push(['elim','I-run ang elimination']);
+    else{A.push(['tb','Simulan ang tie-break round']);A.push(['auto','Auto tie-break na lang','alt'])}
+    A.push(['reopen','Buksan ulit (dagdag oras)','alt'])}
+  if(st.phase==='voting')A.push(['restart',t?'I-restart ang tie-break':'I-restart ang botohan ng round na ito','alt']);
+  if(st.phase==='results'){A.push(['next','Simulan ang Round '+(st.round+1)]);A.push(['undo','I-undo ang elimination','alt'])}
+  if(st.phase==='finished')A.push(['undo','I-undo ang huling elimination','alt']);
+  const html=A.map(([k,l,c])=>`<button type="button" data-a="${k}" class="${c||''}">${esc(l)}</button>`).join('');
+  if($('a-actions').dataset.h!==html){$('a-actions').innerHTML=html;$('a-actions').dataset.h=html}
+  for(const b of $('a-actions').children)b.disabled=busy;
+  let h='';
+  if(st.phase==='voting'){const ev=eligibleVoters(),vb=validBallots(curKey(),pool().map(c=>c.id)),voted=new Set(vb.map(v=>v.cid)),keep=R.keep;
+    const missing=ev.filter(c=>!voted.has(c.id));
+    h+=`<p><b>${voted.size} / ${ev.length}</b> nakaboto na${t?' sa tie-break':''}.${missing.length?' Hindi pa: '+missing.map(c=>esc(c.name)).join(', '):''}</p>`;
+    if(!R.resolved&&!st.open)h+=`<div class="msg err">May tie para sa huling ${R.slots} slot ng Top ${keep}: ${R.tied.map(id=>esc((byId(id)||{}).name)).join(', ')}. Simulan ang tie-break round: sila lang ang pwedeng iboto, at hiwalay ang bilang nito sa main round.</div>`;
+    if(R.resolved&&!st.open)h+=`<div class="msg ok">Malinaw na ang Top ${keep}. Pwede nang i-run ang elimination.</div>`;
+    const sure=new Set(R.sure),tied=new Set(R.tied);
+    h+=`<div class="scroll"><table><thead><tr><th>#</th><th></th><th>Pangalan</th><th>Main round</th>${R.tbTallies.map((x,i)=>`<th>TB${i+1}</th>`).join('')}<th></th></tr></thead><tbody>`+
+      R.rk.map((x,i)=>`<tr class="${i===keep-1&&R.rk.length>keep?'cut':''}"><td>${i+1}</td><td>${photo(x.c)}</td><td>${esc(x.c.name)}</td><td><b>${x.n}</b></td>${R.tbTallies.map(tb=>`<td>${tb.ids.includes(x.c.id)?(tb.tally[x.c.id]||0):''}</td>`).join('')}<td>${sure.has(x.c.id)?'<span class="tag in">Ligtas</span>':tied.has(x.c.id)?'<span class="tag">Tie</span>':'<span class="tag outt">Out</span>'}</td></tr>`).join('')+'</tbody></table></div>';
+    h+=`<p class="note">Ang pulang guhit ay ang cut para sa Top ${keep}. Ikaw lang ang nakakakita ng bilang na ito.</p>`}
+  $('a-tally').innerHTML=h;
+  fillSettings();
+  const lock=st.phase!=='registration';
+  $('a-list').innerHTML=S.cons.map(c=>{const tv=totalVotes(c.id),cd=S.codes[c.id];return`<tr><td>${photo(c)}</td><td>${esc(c.name)}</td><td>${c.status==='eliminated'?'<span class="tag outt">Out R'+esc(c.outRound)+'</span>':'<span class="tag in">Active</span>'}</td><td>${cd?(showCodes?'<b>'+esc(cd)+'</b>':'•••'):'<span class="tag outt">wala</span>'}</td><td>${tv??0}</td><td style="white-space:nowrap"><button type="button" class="alt" data-nc="${esc(c.id)}">Bagong code</button> ${lock?'':`<button type="button" class="red" data-del="${esc(c.id)}">Tanggalin</button>`}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">Wala pang contestants.</td></tr>';
+  $('a-showcodes').textContent=showCodes?'Itago ang codes':'Ipakita ang codes';
+}
+let sDirty=false;
+function fillSettings(){if(sDirty||!S.cfgLoaded)return;const c=S.cfg,lock=S.st.phase!=='registration';
+  $('s-title').value=c.title;$('s-max').value=c.maxContestants;$('s-thr').value=c.finalThreshold;$('s-live').checked=!!c.liveScores;$('s-pub').checked=!!c.publicScores;$('s-sec').value=c.roundSeconds;
+  for(const r of document.querySelectorAll('[name=s-fv]'))r.checked=r.value===c.finalVoters;
+  $('s-rounds').innerHTML=[1,2,3,4,5,6,7,8].map(i=>`<option ${i===c.cuts.length?'selected':''}>${i}</option>`).join('');
+  drawCuts(c.cuts);for(const el of [$('s-max'),$('s-rounds'),...$('s-cuts').querySelectorAll('input')])el.disabled=lock}
+function drawCuts(cuts){$('s-cuts').innerHTML=cuts.map((n,i)=>`<div><label for="s-c${i}">Round ${i+1}: Top</label><input id="s-c${i}" type="number" min="1" value="${+n||1}"></div>`).join('')}
+$('s-f').oninput=e=>{sDirty=true;if(e.target.id==='s-rounds'){const k=+e.target.value,cur=[...$('s-cuts').querySelectorAll('input')].map(i=>+i.value);
+  const cuts=[];for(let i=0;i<k;i++)cuts.push(cur[i]||1);cuts[k-1]=1;drawCuts(cuts)}};
+$('s-f').onsubmit=async e=>{e.preventDefault();msg('s-msg','');const lock=S.st.phase!=='registration';
+  const c={title:$('s-title').value.trim()||'Botohan',maxContestants:+$('s-max').value,finalThreshold:+$('s-thr').value,roundSeconds:Math.floor(+$('s-sec').value),
+    finalVoters:(document.querySelector('[name=s-fv]:checked')||{}).value||'jury',liveScores:$('s-live').checked,publicScores:$('s-pub').checked,
+    cuts:[...$('s-cuts').querySelectorAll('input')].map(i=>Math.floor(+i.value))};
+  if(lock){c.cuts=S.cfg.cuts;c.maxContestants=S.cfg.maxContestants}
+  if(!(c.maxContestants>=2&&c.maxContestants<=1000))return msg('s-msg','Ang max na contestants ay 2 hanggang 1000.');
+  if(!(c.finalThreshold>=1))return msg('s-msg','Ang final stage ay dapat 1 o higit pa.');
+  if(!(c.roundSeconds>=0))return msg('s-msg','Ang countdown ay 0 o higit pang segundo.');
+  for(let i=0;i<c.cuts.length;i++){const prev=i?c.cuts[i-1]:c.maxContestants;if(!(c.cuts[i]>=1)||c.cuts[i]>=prev)return msg('s-msg','Round '+(i+1)+': ang Top N ay dapat mas maliit sa '+(i?'naunang round':'max na contestants')+' ('+prev+').')}
+  if(c.cuts[c.cuts.length-1]!==1)return msg('s-msg','Ang huling round ay dapat Top 1 para may winner.');
+  if(!lock&&S.cons.length>c.maxContestants)return msg('s-msg','May '+S.cons.length+' na naka-register; hindi pwedeng mas mababa diyan ang max.');
+  try{await rpc('bt_admin_save_config',{p_token:token,p_cfg:c});sDirty=false;await refresh();msg('s-msg','Na-save ang settings.','ok')}catch(err){msg('s-msg',errText(err))}};
+
+const secs=()=>S.cfg.roundSeconds>0?S.cfg.roundSeconds:0;
+async function setState(o,seconds){await rpc('bt_admin_set_state',{p_token:token,p_state:o,p_seconds:seconds===undefined?null:seconds})}
+let seq=0;const newKey=(r,tb)=>'r'+r+(tb?'t'+tb:'')+'a'+Date.now().toString(36)+(seq++);
+$('a-actions').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;const a=b.dataset.a,st=S.st;msg('a-amsg','');
+  busy=true;renderAdmin();
+  try{
+    if(a==='start'){const n=S.cons.length;
+      if(n<2)throw new Error('Kailangan ng hindi bababa sa 2 contestants.');
+      if(n<=S.cfg.cuts[0]&&!await ask('Kulang ang contestants','May '+n+' contestants lang pero Top '+S.cfg.cuts[0]+' ang Round 1, kaya walang ma-eeliminate sa round na iyon. Ituloy pa rin?'))return;
+      if(!await ask('Simulan ang Round 1?','Isasara na ang registration'+(secs()?' at magsisimula ang '+fmtT(secs()*1000)+' na countdown.':'.')))return;
+      await setState({phase:'voting',round:1,open:true,mainKey:newKey(1),tbs:[],tb:0},secs())}
+    if(a==='close'){const s={...st,open:false};delete s.endsAt;await setState(s)}
+    if(a==='plus')await setState({...st,endsAt:Math.max(st.endsAt||0,nowMs())+30000});
+    if(a==='reopen')await setState({...st,open:true},secs()?Math.max(30,Math.round(secs()/2)):0);
+    if(a==='next')await setState({phase:'voting',round:st.round+1,open:true,mainKey:newKey(st.round+1),tbs:[],tb:0},secs());
+    if(a==='restart'){const t=curTB();
+      if(!await ask(t?'I-restart ang tie-break?':'I-restart ang botohan?','Hindi na bibilangin ang mga boto'+(t?' sa tie-break na ito':' sa round na ito')+', at lahat ay boboto ulit'+(secs()?' na may bagong countdown.':'.')))return;
+      if(t){const tbs=st.tbs.map((x,i)=>i===st.tb-1?{...x,key:newKey(st.round,st.tb)}:x);await setState({...st,tbs,open:true},secs())}
+      else await setState({...st,mainKey:newKey(st.round),tbs:[],tb:0,open:true},secs())}
+    if(a==='tb'){const R=resolveRound();if(R.resolved)return;
+      const names=R.tied.map(id=>(byId(id)||{}).name).join(', ');
+      if(!await ask('Simulan ang tie-break round?','Sila lang ang pwedeng iboto: '+names+'. '+R.slots+' sa kanila ang makakapasok sa Top '+R.keep+'.'))return;
+      const tbs=[...(st.tbs||[]),{ids:R.tied,slots:R.slots,key:newKey(st.round,(st.tbs||[]).length+1)}];
+      await setState({...st,tbs,tb:tbs.length,open:true},secs())}
+    if(a==='elim')await runElim(false);
+    if(a==='auto')await runElim(true);
+    if(a==='undo')await undoElim();
+    await refresh();msg('a-amsg','Tapos.','ok')}
+  catch(err){msg('a-amsg',errText(err))}
+  finally{busy=false;renderAdmin()}};
+async function runElim(auto){const st=S.st,r=st.round,R=resolveRound();
+  let surv=R.sure.slice();
+  if(!R.resolved){if(!auto)throw new Error('May tie pa. Mag-tie-break round muna.');
+    const prev=id=>{let n=0;for(const t of S.tallies)if(t.round<r)n+=(t.main||{})[id]||0;return n};
+    surv=surv.concat([...R.tied].sort((a,b)=>prev(b)-prev(a)||((byId(a)||{}).createdAt||0)-((byId(b)||{}).createdAt||0)).slice(0,R.slots))}
+  const gone=R.rk.map(x=>x.c.id).filter(id=>!surv.includes(id));
+  if(!await ask('I-run ang elimination?','Round '+r+': matitira ang Top '+R.keep+(auto&&!R.resolved?' (auto tie-break: mas maraming boto sa nakaraang rounds)':'')+'. '+gone.length+' ang ma-eeliminate.'))return;
+  const pub={keep:R.keep,survivors:surv,eliminated:gone,tieRounds:(st.tbs||[]).length,at:nowMs()};
+  if(S.cfg.publicScores)pub.tally=R.main;
+  const done=r>=totalCuts()||surv.length<=1;
+  const ns=done?{phase:'finished',round:r,open:false,winner:surv[0],prev:{mainKey:st.mainKey,tbs:st.tbs||[]}}:{phase:'results',round:r,open:false,prev:{mainKey:st.mainKey,tbs:st.tbs||[]}};
+  await rpc('bt_admin_eliminate',{p_token:token,p_round:r,p_public:pub,p_tally:{main:R.main,tbs:R.tbTallies,auto:!!(auto&&!R.resolved)},p_eliminated:gone,p_state:ns});
+  rvRound=r;rvShown=0}
+async function undoElim(){const r=S.st.round;if(!S.results.find(x=>x.round===r))throw new Error('Walang resulta na ma-u-undo.');
+  if(!await ask('I-undo ang elimination ng Round '+r+'?','Babalik ang mga na-eliminate at magiging sarado ulit ang botohan ng round na ito.'))return;
+  const prev=S.st.prev||{};
+  await rpc('bt_admin_undo',{p_token:token,p_round:r,p_state:{phase:'voting',round:r,open:false,mainKey:prev.mainKey||newKey(r),tbs:prev.tbs||[],tb:0}})}
+$('a-list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;msg('a-lmsg','');
+  try{if(b.dataset.del){const c=byId(b.dataset.del);if(!await ask('Tanggalin si '+c.name+'?','Mabubura ang registration at code niya.'))return;
+      await rpc('bt_admin_delete',{p_token:token,p_cid:c.id})}
+    if(b.dataset.nc){const c=byId(b.dataset.nc);if(!await ask('Bagong code para kay '+c.name+'?','Hindi na gagana ang luma niyang code.'))return;
+      const code=await rpc('bt_admin_new_code',{p_token:token,p_cid:c.id});showCodes=true;msg('a-lmsg','Bagong code ni '+c.name+': '+code,'ok')}
+    await refresh()}
+  catch(err){msg('a-lmsg',errText(err))}};
+$('a-showcodes').onclick=()=>{showCodes=!showCodes;renderAdmin()};
+$('a-copy').onclick=async()=>{const lines=[S.cfg.title+' resulta'];for(const r of [...S.results].sort((a,b)=>a.round-b.round)){const t=resTally(r)||{};lines.push('','Round '+r.round+' (Top '+r.keep+')');
+  for(const id of (r.survivors||[]).concat(r.eliminated||[])){const c=byId(id);lines.push(' '+(c?c.name:id)+': '+(t[id]||0)+((r.survivors||[]).includes(id)?' - ligtas':' - out'))}}
+  if(S.st.winner&&byId(S.st.winner))lines.push('','Winner: '+byId(S.st.winner).name);
+  try{await navigator.clipboard.writeText(lines.join('\n'));msg('a-lmsg','Na-copy ang resulta.','ok')}catch(e){msg('a-lmsg','Hindi ma-copy dito.')}};
+$('a-rstb').onclick=async()=>{if($('a-rst').value.trim()!=='RESET')return msg('a-rmsg','I-type muna ang RESET.');
+  if(!await ask('Burahin lahat?','Mabubura ang lahat ng contestants, codes, boto at resulta. Ang settings at PIN ay maiiwan.'))return;
+  try{await rpc('bt_admin_reset',{p_token:token});$('a-rst').value='';rvRound=null;rvShown=0;for(const k in photos)delete photos[k];await refresh();msg('a-rmsg','Nabura na lahat. Pwede nang mag-register ulit.','ok')}
+  catch(err){msg('a-rmsg',errText(err))}};
+
+/* ---------- data ---------- */
+function sys(t){$('sys').innerHTML=t?`<div class="msg err">${esc(t)}</div>`:''}
+let refreshing=null,failCount=0;
+async function refresh(){if(!sb)return;if(refreshing)return refreshing;
+  refreshing=(async()=>{try{
+    const t0=Date.now();const p=await rpc('bt_public');off=p.now-Math.round((t0+Date.now())/2);
+    const d=p.config||{};S.cfg={...DEF_CFG,...d,cuts:Array.isArray(d.cuts)&&d.cuts.length?d.cuts.map(Number):DEF_CFG.cuts};S.cfgLoaded=true;
+    S.st={...DEF_ST,...(p.state||{})};S.cons=p.contestants||[];S.results=p.results||[];S.hasPin=!!p.hasPin;S.loaded=true;
+    const need=S.cons.filter(c=>!(c.id in photos)).map(c=>c.id);
+    for(let i=0;i<need.length;i+=20){const ph=await rpc('bt_photos',{p_ids:need.slice(i,i+20)});for(const id of need.slice(i,i+20))photos[id]=ph[id]||''}
+    if(token){try{const a=await rpc('bt_admin_data',{p_token:token});S.codes=a.codes||{};S.votes=a.ballots||[];S.tallies=a.tallies||[]}catch(e){}}
+    failCount=0;sys('')}
+  catch(e){if(++failCount>=3)sys('Hindi maabot ang database. Tingnan ang internet connection.')}
+  finally{refreshing=null}render()})();return refreshing}
+function init(){
+  route();
+  const C=window.BOTOHAN_CONFIG||{};
+  if(!window.supabase||!C.supabaseUrl||!C.supabaseKey||/YOUR_/.test(C.supabaseUrl+C.supabaseKey)){sys('Hindi pa naka-setup ang database. Ilagay ang Supabase URL at key sa config.js.');return}
+  sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  refresh();
+  setInterval(()=>{if(!document.hidden)refresh()},2500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+}
+init();
+}
+</script>
+</body>
+</html>
